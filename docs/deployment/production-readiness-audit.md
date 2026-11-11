@@ -126,7 +126,7 @@ The repository comprises:
 
 ## 4. Unresolved Risks & Prerequisites
 
-1. **DNS & SSL Certificate:** AWS EC2 Elastic IP requires a mapped domain (e.g. `api.tradedrift.xyz`) for Let's Encrypt SSL. Browsers will block unencrypted HTTP/WS requests from the HTTPS Vercel frontend.
+1. **IP SSL Certificate:** AWS EC2 Elastic IP is used directly (no purchased domain required). Let's Encrypt IP-address certificate using the `shortlived` profile (~6 days validity) must be issued via Certbot ≥ 5.4 with automated 12-hour renewal. Browsers will block unencrypted HTTP/WS requests from the HTTPS Vercel frontend.
 2. **Google OAuth Authorized Origins:** `https://tradedrift-frontend.vercel.app` must be added under "Authorized JavaScript origins" in Google Cloud Console.
 3. **EC2 Sizing Constraints:** Running 13 Go services, Kafka, Redis, PostgreSQL, and Prometheus requires a minimum of **8 GB RAM** (`t3.large`). Running on `t3.micro` or `t3.small` will trigger out-of-memory (OOM) killer terminations on Kafka and PostgreSQL.
 

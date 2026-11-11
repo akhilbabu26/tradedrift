@@ -25,7 +25,6 @@ var testSeqCounter atomic.Uint64
 func init() {
 	testSeqCounter.Store(uint64(time.Now().UnixNano() / 1e6))
 }
-
 func nextTestSequence() uint64 {
 	return testSeqCounter.Add(1)
 }

@@ -79,8 +79,8 @@ dist/assets/index-XwlUBzIL.js                          245.51 kB │ gzip: 77.10
 Before the live deployment on AWS EC2 can receive traffic from Vercel:
 
 1. **Launch EC2 Instance:** Launch an Ubuntu 24.04 `t3.large` instance in `ap-south-1` with 40 GB SSD.
-2. **Domain & DNS Record:** Map your public domain (e.g. `api.yourdomain.com`) to the EC2 Elastic IP.
-3. **Nginx & Let's Encrypt:** Run the Certbot command from [`aws-ec2-deployment-guide.md`](file:///c:/Users/AKHIL%20BABU/OneDrive/Desktop/tradedrift/docs/deployment/aws-ec2-deployment-guide.md) to generate the SSL certificate.
+2. **AWS Elastic IP:** Allocate an AWS Elastic IP and associate it with the EC2 instance (no purchased domain required).
+3. **Nginx & Let's Encrypt IP Certificate:** Provision Stage A HTTP bootstrap, issue IP certificate using Certbot ≥ 5.4 (`--preferred-profile shortlived`), activate Stage B HTTPS + WSS, and configure 12-hour renewal.
 4. **Google Cloud Console:** Add `https://tradedrift-frontend.vercel.app` to Authorized JavaScript origins.
-5. **Vercel Environment Variables:** Add `VITE_API_BASE_URL` (`https://api.yourdomain.com`) and `VITE_WS_URL` (`wss://api.yourdomain.com/ws`) in Vercel and trigger a redeploy.
+5. **Vercel Environment Variables:** Add `VITE_API_BASE_URL` (`https://<ELASTIC_IP>`), `VITE_TOPUP_API_BASE_URL` (`https://<ELASTIC_IP>`), and `VITE_WS_URL` (`wss://<ELASTIC_IP>/ws`) in Vercel and trigger a redeploy.
 

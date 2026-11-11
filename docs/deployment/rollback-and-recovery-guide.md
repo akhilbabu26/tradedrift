@@ -78,3 +78,29 @@ If an unexpected shutdown causes in-memory matching engine books to diverge from
    ```
 2. The matching engine compares the live book against active orders in `tradedrift_order` and reconciles sequence numbers without dropping trade history.
 
+---
+
+### Scenario E: Database Disaster Recovery from Snapshot
+If PostgreSQL suffers unrecoverable data corruption or unintended schema changes:
+1. Locate the latest verified backup in `/home/ubuntu/backups/`:
+   ```bash
+   ls -lt /home/ubuntu/backups/tradedrift_*.sql.gz | head -n 5
+   ```
+2. Validate the backup archive before restoration:
+   ```bash
+   gzip -t /home/ubuntu/backups/tradedrift_<TIMESTAMP>.sql.gz
+   ```
+3. Stop all microservices to prevent in-flight writes during restore:
+   ```bash
+   docker compose --env-file .env.production -f docker-compose.prod.yml stop gateway auth wallet order market matching-engine settlement trade portfolio notification wallet-topup liquidity-engine controlled-taker
+   ```
+4. Execute the verified restore script with explicit confirmation:
+   ```bash
+   bash scripts/deploy/restore-databases.sh /home/ubuntu/backups/tradedrift_<TIMESTAMP>.sql.gz --confirm-restore
+   ```
+5. Restart the application stack and verify healthchecks:
+   ```bash
+   docker compose --env-file .env.production -f docker-compose.prod.yml start
+   docker compose --env-file .env.production -f docker-compose.prod.yml ps
+   ```
+

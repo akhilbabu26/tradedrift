@@ -171,7 +171,12 @@ class WebSocketService {
           .catch(() => {
             this.isRefreshingToken = false
             if (epoch !== this.connectionEpoch) return
-            wsLog('Token refresh failed. Continuing in unauthenticated public mode.')
+            wsLog('Token refresh failed. Clearing expired credentials and continuing in unauthenticated public mode.')
+            if (typeof localStorage !== 'undefined') {
+              localStorage.removeItem('access_token')
+              localStorage.removeItem('refresh_token')
+            }
+            this.clearPrivateSubscriptions()
             this.connect()
           })
         return

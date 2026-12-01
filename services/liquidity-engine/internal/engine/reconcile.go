@@ -73,6 +73,12 @@ func (e *Engine) runReconcileAll(ctx context.Context) {
 				zap.Int("commands_published", cmds),
 				zap.Int64("duration_ms", elapsed))
 		}
+
+		// Sub-second rebase cadence: if rebase is active, schedule an immediate targeted reconcile
+		if e.reconciler.IsRebaseActive(mc.MarketID) {
+			e.dirtyMarkets[mc.MarketID] = true
+			e.scheduleTargetedReconcile()
+		}
 	}
 
 	if isDegraded && e.state == StateRunning {
@@ -148,6 +154,13 @@ func (e *Engine) runReconcileMarket(ctx context.Context, marketID string) {
 			zap.Int("commands_published", cmds),
 			zap.Int64("duration_ms", elapsed))
 	}
+
+	// Sub-second rebase cadence: if rebase is active, continue targeted cycles until convergence
+	if e.reconciler.IsRebaseActive(mc.MarketID) {
+		e.dirtyMarkets[mc.MarketID] = true
+		e.scheduleTargetedReconcile()
+	}
+
 	e.publishSnapshot()
 }
 

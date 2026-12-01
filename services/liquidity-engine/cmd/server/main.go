@@ -152,27 +152,29 @@ func main() {
 	defer closePub()
 	refProv.WithPublisher(anchorPub)
 
+	// Pre-seed all configured markets so every market has an immediate valid fallback
+	// even if CoinGecko is unreachable or returns a partial market payload.
+	// Live fetch will seamlessly supersede these with live market rates.
+	for _, mc := range cfg.Markets {
+		seed := cfg.RefPrice.SeedForMarket(mc.MarketID)
+		if seed.IsZero() {
+			seed = mc.ReferencePrice
+		}
+		if !seed.IsZero() {
+			refProv.SeedIfAbsent(mc.MarketID, seed)
+		}
+	}
+
 	// ── Gated Startup Live Fetch ──────────────────────────────────────
 	// Invariant (Reviewer Directive 1): Synchronous, bounded startup fetch ensures LE quotes
 	// from fresh external live prices before reconciler or ME book can drift.
 	// If live fetch succeeds, it populates provider cache, stamps version 1,
 	// and publishes the Redis anchor for Order Service.
-	// If it times out or fails (e.g. offline sandbox, rate limit), it falls back
-	// to configured static seeds with an explicit operator warning.
 	fetchTimeout := 3 * time.Second
 	if err := refProv.FetchInitial(ctx, fetchTimeout); err != nil {
-		logger.Warn("gated startup live reference fetch failed — falling back to configured seeds",
+		logger.Warn("gated startup live reference fetch failed — falling back to pre-seeded references",
 			zap.Duration("timeout", fetchTimeout),
 			zap.Error(err))
-		for _, mc := range cfg.Markets {
-			seed := cfg.RefPrice.SeedForMarket(mc.MarketID)
-			if seed.IsZero() {
-				seed = mc.ReferencePrice
-			}
-			if !seed.IsZero() {
-				refProv.SeedIfAbsent(mc.MarketID, seed)
-			}
-		}
 	} else {
 		logger.Info("gated startup live reference fetch succeeded — quoting directly from live external reference prices")
 	}
@@ -182,6 +184,7 @@ func main() {
 	// ── Phase 4: Bounded Mean-Reverting Reference Price Drift ──────────
 	driftCfg := reconciler.LoadDriftConfigFromEnv()
 	driftingProv := reconciler.NewDriftingProvider(refProv, driftCfg, cfg.Markets, logger)
+	driftingProv.WithPublisher(anchorPub)
 	if driftCfg.Enabled {
 		logger.Info("simulated reference price drift enabled (Phase 4)",
 			zap.String("anchor_source", "external_reference_provider"),

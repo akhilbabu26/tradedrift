@@ -222,6 +222,15 @@ func Match(book *orderbook.OrderBook, incoming *orderbook.OrderNode, mode Mode, 
 			break // prices do not overlap
 		}
 
+		// Self-Trade Prevention (STP) — CancelMaker policy:
+		// If an incoming order crosses a resting order from the same user account,
+		// cancel and remove the stale maker order from the book without generating a trade fill.
+		// This strictly prevents Market Makers from self-crossing during price rebases.
+		if incoming.UserID != uuid.Nil && incoming.UserID == best.UserID {
+			FullFill(book, oppSide, best)
+			continue
+		}
+
 		fillQty := decimal.Min(incoming.RemainingQty, best.RemainingQty)
 
 		// Generate tradeID deterministically (Issue #2: Trade ID Determinism)

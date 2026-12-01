@@ -594,3 +594,55 @@ func TestInvariant_PausedReference_ReconcileMarket_ZeroMutations(t *testing.T) {
 	assert.Equal(t, 0, prod.cancels, "ReconcileMarket must perform zero cancels when PAUSED")
 }
 
+// ── INV-C14: Crossed-order immediate purge on price shock ────────────────────
+
+func TestPurgeCrossedOrders_PriceShockDrop(t *testing.T) {
+	r, prod, osSvc := invNewReconciler(t)
+	mc := invSolMarketConfig()
+
+	// 1. Setup resting orders at old price (~117.00)
+	// Resting bids: 116.50, 116.00
+	// Resting asks: 117.50, 118.00
+	r.tracker.SetPending("MM-SOL-USDT-BID-01", "ord-b1", "coid-b1", 1, pricing.PriceLevel{
+		LevelID: "MM-SOL-USDT-BID-01", MarketID: mc.MarketID, Side: "BUY", Price: decimal.RequireFromString("116.50"), Quantity: decimal.NewFromInt(1),
+	})
+	r.tracker.SetResting("MM-SOL-USDT-BID-01", "ord-b1", decimal.NewFromInt(1), decimal.NewFromInt(1))
+
+	r.tracker.SetPending("MM-SOL-USDT-BID-02", "ord-b2", "coid-b2", 1, pricing.PriceLevel{
+		LevelID: "MM-SOL-USDT-BID-02", MarketID: mc.MarketID, Side: "BUY", Price: decimal.RequireFromString("116.00"), Quantity: decimal.NewFromInt(1),
+	})
+	r.tracker.SetResting("MM-SOL-USDT-BID-02", "ord-b2", decimal.NewFromInt(1), decimal.NewFromInt(1))
+
+	r.tracker.SetPending("MM-SOL-USDT-ASK-01", "ord-a1", "coid-a1", 1, pricing.PriceLevel{
+		LevelID: "MM-SOL-USDT-ASK-01", MarketID: mc.MarketID, Side: "SELL", Price: decimal.RequireFromString("117.50"), Quantity: decimal.NewFromInt(1),
+	})
+	r.tracker.SetResting("MM-SOL-USDT-ASK-01", "ord-a1", decimal.NewFromInt(1), decimal.NewFromInt(1))
+
+	// 2. Shock price drop: targetRef drops to 110.00
+	// Resting bids at 116.50 and 116.00 are now strictly >= targetRef (110.00)
+	// purgeCrossedOrders must immediately cancel both resting bids!
+	targetRef := decimal.RequireFromString("110.00")
+	purged := r.purgeCrossedOrders(context.Background(), mc, targetRef)
+	assert.Equal(t, 2, purged, "expected both crossed bids to be purged")
+	assert.Equal(t, 2, prod.cancels, "expected 2 Kafka cancel commands published")
+	assert.Equal(t, 2, osSvc.cancelCalls, "expected 2 OS cancel calls")
+
+	// 3. Both bids must now be in StatusCancelling
+	b1 := r.tracker.Get("MM-SOL-USDT-BID-01")
+	require.NotNil(t, b1)
+	assert.Equal(t, order.StatusCancelling, b1.Status)
+
+	b2 := r.tracker.Get("MM-SOL-USDT-BID-02")
+	require.NotNil(t, b2)
+	assert.Equal(t, order.StatusCancelling, b2.Status)
+
+	// 4. hasCrossedOrdersInFlight must return true because crossed bids are still cancelling
+	assert.True(t, r.hasCrossedOrdersInFlight(mc.MarketID, targetRef))
+
+	// 5. Ask at 117.50 is NOT crossed by a downward move, so it must still be Resting
+	a1 := r.tracker.Get("MM-SOL-USDT-ASK-01")
+	require.NotNil(t, a1)
+	assert.Equal(t, order.StatusResting, a1.Status)
+}
+
+

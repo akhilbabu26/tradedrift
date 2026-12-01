@@ -880,3 +880,48 @@ func TestMicrostructureAcceptance_NaturalCandleFormedBySweptLevels(t *testing.T)
 	}
 }
 
+// ─── Self-Trade Prevention (STP) Tests ────────────────────────────────────────
+
+func TestMatch_SelfTradePrevention_CancelMaker(t *testing.T) {
+	book := newBook()
+	sameUserID := uuid.New()
+	diffUserID := uuid.New()
+
+	// 1. Resting BID from User A at 100
+	restingBid := limitNode(orderbook.SideBuy, "100", "1")
+	restingBid.UserID = sameUserID
+	matcher.Insert(book, restingBid)
+
+	// 2. Incoming ASK from same User A at 99 (would cross resting BID at 100)
+	incomingAsk := limitNode(orderbook.SideSell, "99", "1")
+	incomingAsk.UserID = sameUserID
+
+	// Match: STP should cancel restingBid without producing any fills
+	fills := matcher.Match(book, incomingAsk, matcher.ModeLive, uuid.New())
+	if len(fills) != 0 {
+		t.Fatalf("expected 0 fills due to STP, got %d", len(fills))
+	}
+
+	// 3. Resting BID must be completely removed from the book
+	if len(book.Bids.SortedPrices) != 0 {
+		t.Errorf("expected bids side to be empty after STP cancel, got %d levels", len(book.Bids.SortedPrices))
+	}
+
+	// 4. Incoming ASK should now be inserted as a resting order (since remainingQty = 1)
+	if len(book.Asks.SortedPrices) != 1 {
+		t.Fatalf("expected incoming ask to rest on book, got %d levels", len(book.Asks.SortedPrices))
+	}
+
+	// 5. Subsequent BID from User B should match User A's resting ASK normally
+	incomingBidB := limitNode(orderbook.SideBuy, "99", "1")
+	incomingBidB.UserID = diffUserID
+	fillsB := matcher.Match(book, incomingBidB, matcher.ModeLive, uuid.New())
+	if len(fillsB) != 1 {
+		t.Fatalf("expected 1 fill when different user trades, got %d", len(fillsB))
+	}
+	if !fillsB[0].Price.Equal(d("99")) {
+		t.Errorf("expected trade price 99, got %s", fillsB[0].Price)
+	}
+}
+
+

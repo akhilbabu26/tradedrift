@@ -183,6 +183,68 @@ func (r *Reconciler) allowsNewLiquidity(marketID string) bool {
 	return snap.Freshness == FreshnessFresh
 }
 
+// purgeCrossedOrders immediately cancels any resting order that crosses targetRef.
+// Invariant: BUY orders must strictly be < targetRef; SELL orders must strictly be > targetRef.
+// Any resting order violating this (e.g. after a large reference price shift) is toxic and must be cancelled immediately.
+func (r *Reconciler) purgeCrossedOrders(ctx context.Context, mc *config.MarketConfig, targetRef decimal.Decimal) int {
+	allOrders := r.tracker.All(mc.MarketID)
+	purged := 0
+	for _, o := range allOrders {
+		if o.Status != order.StatusResting {
+			continue
+		}
+		isCrossed := false
+		if o.Side == "BUY" && o.Price.GreaterThanOrEqual(targetRef) {
+			isCrossed = true
+		} else if o.Side == "SELL" && o.Price.LessThanOrEqual(targetRef) {
+			isCrossed = true
+		}
+
+		if isCrossed {
+			r.logger.Warn("purging toxic crossed resting order",
+				zap.String("market_id", mc.MarketID),
+				zap.String("level_id", o.LevelID),
+				zap.String("side", o.Side),
+				zap.String("price", o.Price.String()),
+				zap.String("target_ref", targetRef.String()),
+			)
+			diffEntry := order.DiffEntry{
+				Action:       order.DiffCancel,
+				LevelID:      o.LevelID,
+				ExistingOID:  o.OrderID,
+				ExistingCOID: o.ClientOrderID,
+			}
+			if err := r.applyCancel(ctx, diffEntry, mc); err != nil {
+				r.logger.Error("failed to purge crossed order",
+					zap.String("level_id", o.LevelID),
+					zap.Error(err),
+				)
+				continue
+			}
+			purged++
+		}
+	}
+	return purged
+}
+
+// hasCrossedOrdersInFlight reports whether any orders in the tracker currently cross targetRef.
+// Covers both RESTING orders and in-flight CANCELLING orders to prevent new creations on the
+// opposite side from executing against orders still pending cancellation in ME.
+func (r *Reconciler) hasCrossedOrdersInFlight(marketID string, targetRef decimal.Decimal) bool {
+	for _, o := range r.tracker.All(marketID) {
+		if o.Status != order.StatusResting && o.Status != order.StatusCancelling {
+			continue
+		}
+		if o.Side == "BUY" && o.Price.GreaterThanOrEqual(targetRef) {
+			return true
+		}
+		if o.Side == "SELL" && o.Price.LessThanOrEqual(targetRef) {
+			return true
+		}
+	}
+	return false
+}
+
 // applyRefMovementReprice handles controlled rebase or selective repricing when reference price moves.
 // For ActionSelectiveReprice: reprices outermost levels (HIGH first, then MID), LOW remains anchored.
 // For ActionControlledRebase: reprices complete ladder (LOW first [top-of-book L1/L2/L3], then MID, then HIGH).
@@ -192,6 +254,9 @@ func (r *Reconciler) applyRefMovementReprice(ctx context.Context, mc *config.Mar
 	if maxBatch <= 0 {
 		maxBatch = 4
 	}
+
+	// Purge crossed orders immediately before batched rebase
+	purged := r.purgeCrossedOrders(ctx, mc, targetRef)
 
 	allOrders := r.tracker.All(mc.MarketID)
 	var candidates []*order.LiveOrder
@@ -464,13 +529,14 @@ func (r *Reconciler) applyRefMovementReprice(ctx context.Context, mc *config.Mar
 		}
 	}
 
-	if count > 0 {
+	if count > 0 || purged > 0 {
 		r.logger.Info("initiated controlled repricing",
 			zap.String("market_id", mc.MarketID),
 			zap.String("action", action.String()),
-			zap.Int("orders_repriced", count))
+			zap.Int("orders_repriced", count),
+			zap.Int("orders_purged", purged))
 	}
-	return count
+	return count + purged
 }
 
 func sortOrdersByLevelIndex(orders []*order.LiveOrder) {

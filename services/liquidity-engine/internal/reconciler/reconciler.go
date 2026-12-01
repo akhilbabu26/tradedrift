@@ -365,6 +365,23 @@ func (r *Reconciler) ReconcileMarket(ctx context.Context, marketID string, bidCo
 		entries = filtered
 	}
 
+	// INVARIANT: Do not create new liquidity while crossed orders are still resting or in-flight cancelling.
+	// This prevents new ask levels (at the new lower reference price) from crossing with old bids (at the old higher price)
+	// before the Matching Engine has processed their cancellation.
+	if r.hasCrossedOrdersInFlight(marketID, ref) {
+		r.logger.Info("blocking new order creations while crossed orders are in-flight cancelling",
+			zap.String("market_id", marketID),
+			zap.String("ref", ref.String()),
+		)
+		filtered := make([]order.DiffEntry, 0, len(entries))
+		for _, e := range entries {
+			if e.Action != order.DiffCreate {
+				filtered = append(filtered, e)
+			}
+		}
+		entries = filtered
+	}
+
 	if len(entries) == 0 {
 		if commandsPublished == 0 {
 			r.metrics.IncReconcileNoop(marketID)
@@ -393,6 +410,14 @@ func (r *Reconciler) ReconcileMarket(ctx context.Context, marketID string, bidCo
 		}
 	}
 	return commandsPublished, nil
+}
+
+// IsRebaseActive reports whether a market is actively undergoing a controlled rebase.
+func (r *Reconciler) IsRebaseActive(marketID string) bool {
+	if state, ok := r.refStates[marketID]; ok {
+		return state.RebaseActive
+	}
+	return false
 }
 
 

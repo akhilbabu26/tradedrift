@@ -17,6 +17,7 @@ var (
 	ErrTradesPerHourExceeded = errors.New("maximum trades per hour exceeded")
 	ErrSpreadTooWide         = errors.New("market bid/ask spread exceeds maximum allowable threshold")
 	ErrCumulativeDepthRatio  = errors.New("available reachable depth does not meet the visible depth consumption ceiling")
+	ErrCrossedBook           = errors.New("crossed or locked book: best bid >= best ask")
 )
 
 // SafetyManager tracks rolling volumes and validates order safety constraints.
@@ -121,7 +122,7 @@ func (sm *SafetyManager) ValidatePreOrder(
 	bestBid := depth.Bids[0].Price
 	bestAsk := depth.Asks[0].Price
 	if !bestAsk.GreaterThan(bestBid) {
-		return errors.New("crossed or locked book")
+		return ErrCrossedBook
 	}
 
 	spread := bestAsk.Sub(bestBid)

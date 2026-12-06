@@ -24,6 +24,31 @@ export default function VerifyEmailPage() {
   const [error, setError]           = useState('')
   const [success, setSuccess]       = useState('')
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
+  const autoResentRef = useRef(false)
+
+  // Auto-resend verification code when directed from login with ?resend=1
+  useEffect(() => {
+    if (searchParams.get('resend') === '1' && emailParam && !autoResentRef.current) {
+      autoResentRef.current = true
+      setResending(true)
+      authApi
+        .resendVerification({ email: emailParam })
+        .then(() => {
+          setSuccess('A new verification code has been sent to your email.')
+          setCooldown(60)
+        })
+        .catch((err: unknown) => {
+          const msg =
+            (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+            'Failed to send verification code'
+          setError(msg)
+          setCooldown(0)
+        })
+        .finally(() => {
+          setResending(false)
+        })
+    }
+  }, [emailParam, searchParams])
 
   // Auto-focus first input on mount if email is present
   useEffect(() => {

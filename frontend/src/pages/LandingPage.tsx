@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import WebGLBackground from '../components/WebGLBackground'
 import Navbar from '../components/Navbar'
@@ -24,6 +24,10 @@ export default function LandingPage() {
     setLaunchModalOpen(true)
   }
   const handleCloseLaunchModal = () => setLaunchModalOpen(false)
+
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />
+  }
 
   return (
     <div className="relative min-h-screen bg-base">

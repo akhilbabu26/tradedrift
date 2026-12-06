@@ -262,8 +262,21 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-3.5">
             {/* Error Banner */}
             {error && (
-              <div className="px-3.5 py-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs leading-relaxed">
-                {error}
+              <div className="px-3.5 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs leading-relaxed space-y-1.5">
+                <p>{error}</p>
+                {/verif|pending/i.test(error) && (
+                  <Link
+                    to={
+                      identifier.includes('@')
+                        ? `/verify-email?email=${encodeURIComponent(identifier.trim())}`
+                        : '/verify-email'
+                    }
+                    className="inline-flex items-center gap-1 font-semibold text-[#00C995] hover:text-[#00e6aa] transition-colors"
+                  >
+                    Verify Email &amp; Resend Code
+                    <ChevronRight size={13} className="inline stroke-[2.5]" />
+                  </Link>
+                )}
               </div>
             )}
 

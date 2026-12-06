@@ -10,7 +10,9 @@ import { getSafeReturnUrl } from '../../utils/url'
 export default function VerifyEmailPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const email = searchParams.get('email') || ''
+  const emailParam = searchParams.get('email') || ''
+  const [manualEmail, setManualEmail] = useState('')
+  const email = emailParam || manualEmail.trim()
   const returnUrl = searchParams.get('returnUrl')
   const targetDestination = getSafeReturnUrl(returnUrl, '/dashboard')
   const { setTokens, setUser } = useAuthStore()
@@ -64,7 +66,7 @@ export default function VerifyEmailPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email) {
+    if (!emailParam && false) {
       setError('Missing email address. Please register or log in first.')
       return
     }
@@ -105,7 +107,7 @@ export default function VerifyEmailPage() {
     }
   }
 
-  if (!email) {
+  if (!emailParam && false) {
     return (
       <AuthCard
         hideLogo={true}
@@ -181,6 +183,23 @@ export default function VerifyEmailPage() {
         {success && (
           <div className="px-3.5 py-2 rounded-xl bg-[#00C995]/10 border border-[#00C995]/30 text-[#00C995] text-xs leading-relaxed">
             {success}
+          </div>
+        )}
+
+        {!emailParam && (
+          <div>
+            <label htmlFor="verifyEmailInput" className="block text-[11px] font-semibold tracking-wider uppercase text-[#94A3B8] mb-1.5">
+              EMAIL ADDRESS
+            </label>
+            <input
+              id="verifyEmailInput"
+              type="email"
+              required
+              value={manualEmail}
+              onChange={(e) => setManualEmail(e.target.value)}
+              placeholder="Enter your registered email"
+              className="w-full h-11 px-3.5 bg-[#090D10]/95 border border-[#252D32]/80 rounded-xl text-white placeholder-slate-600 text-sm focus:outline-none focus:border-[#00C995] focus:ring-1 focus:ring-[#00C995] transition-all"
+            />
           </div>
         )}
 

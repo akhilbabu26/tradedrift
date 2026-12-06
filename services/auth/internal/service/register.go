@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"go.uber.org/zap"
 
 	platformerrors "tradedrift/platform/errors"
 	"tradedrift/services/auth/internal/repository"
@@ -57,8 +58,11 @@ func (s *Service) Register(ctx context.Context, email, username, password string
 		return "", fmt.Errorf("failed to generate verification OTP: %w", err)
 	}
 
-	// 5. Send verification email (log mock)
-	_ = s.mailer.SendVerificationCode(ctx, email, code)
+	// 5. Send verification email
+	if err := s.mailer.SendVerificationCode(ctx, email, code); err != nil {
+		s.log.Error("Failed to send registration verification email", zap.String("email", email), zap.Error(err))
+		return "", platformerrors.New(platformerrors.CodeInternal, "account created, but failed to send verification email — please use Resend Code")
+	}
 
 	return userID, nil
 }

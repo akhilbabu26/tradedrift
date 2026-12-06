@@ -16,6 +16,7 @@ import (
 
 // VerifyEmail validates the OTP, triggers Wallet creation, and issues the first authentication session.
 func (s *Service) VerifyEmail(ctx context.Context, email, code string) (*UserDTO, *TokenPairDTO, error) {
+	email = normalizeEmail(email)
 	// 1. Verify OTP in Redis
 	valid, err := s.otpMgr.Verify(ctx, "register:"+email, code)
 	if err != nil {
@@ -77,6 +78,7 @@ func (s *Service) VerifyEmail(ctx context.Context, email, code string) (*UserDTO
 
 // ResendVerificationCode generates and emails a new OTP code if the account is still pending.
 func (s *Service) ResendVerificationCode(ctx context.Context, email string) error {
+	email = normalizeEmail(email)
 	s.log.Info("ResendVerificationCode requested", zap.String("email", email))
 
 	u, err := s.userRepo.GetByIdentifier(ctx, email)
@@ -95,13 +97,23 @@ func (s *Service) ResendVerificationCode(ctx context.Context, email string) erro
 		return platformerrors.New(platformerrors.CodeInvalidArgument, "email is already verified")
 	}
 
+	if s.rdb != nil {
+		ok, err := s.rdb.SetNX(ctx, "otp:cooldown:register:"+email, "1", 60*time.Second).Result()
+		if err == nil && !ok {
+			return platformerrors.New(platformerrors.CodeFailedPrecondition, "please wait 60 seconds before requesting another verification code")
+		}
+	}
+
 	code, err := s.otpMgr.Generate(ctx, "register:"+email)
 	if err != nil {
 		s.log.Error("Failed to generate OTP for resend", zap.String("email", email), zap.Error(err))
 		return err
 	}
 
-	_ = s.mailer.SendVerificationCode(ctx, email, code)
+	if err := s.mailer.SendVerificationCode(ctx, email, code); err != nil {
+		s.log.Error("Failed to resend verification email", zap.String("email", email), zap.Error(err))
+		return platformerrors.New(platformerrors.CodeInternal, "failed to send verification email, please try again")
+	}
 	s.log.Info("Verification code resent successfully", zap.String("email", email))
 	return nil
 }

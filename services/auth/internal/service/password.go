@@ -3,6 +3,9 @@ package service
 import (
 	"context"
 	"errors"
+	"time"
+
+	"go.uber.org/zap"
 
 	platformerrors "tradedrift/platform/errors"
 	"tradedrift/services/auth/internal/otp"
@@ -10,6 +13,7 @@ import (
 
 // ForgotPassword generates password reset OTP (Silent anti-enumeration).
 func (s *Service) ForgotPassword(ctx context.Context, email string) error {
+	email = normalizeEmail(email)
 	u, err := s.userRepo.GetByIdentifier(ctx, email)
 	if err != nil {
 		return err
@@ -20,17 +24,28 @@ func (s *Service) ForgotPassword(ctx context.Context, email string) error {
 		return nil
 	}
 
+	if s.rdb != nil {
+		ok, err := s.rdb.SetNX(ctx, "otp:cooldown:reset:"+email, "1", 60*time.Second).Result()
+		if err == nil && !ok {
+			return platformerrors.New(platformerrors.CodeFailedPrecondition, "please wait 60 seconds before requesting another reset code")
+		}
+	}
+
 	code, err := s.otpMgr.Generate(ctx, "reset:"+email)
 	if err != nil {
 		return err
 	}
 
-	_ = s.mailer.SendPasswordResetCode(ctx, email, code)
+	if err := s.mailer.SendPasswordResetCode(ctx, email, code); err != nil {
+		s.log.Error("Failed to send password reset email", zap.String("email", email), zap.Error(err))
+		return platformerrors.New(platformerrors.CodeInternal, "failed to send password reset email, please try again")
+	}
 	return nil
 }
 
 // ResetPassword checks OTP and updates password, terminating all current sessions.
 func (s *Service) ResetPassword(ctx context.Context, email, code, newPassword string) error {
+	email = normalizeEmail(email)
 	if len(newPassword) < 8 {
 		return platformerrors.New(platformerrors.CodeInvalidArgument, "password must be at least 8 characters long")
 	}

@@ -127,7 +127,26 @@ func main() {
 
 	// 7. Instantiate Domain Core Services
 	otpMgr := otp.NewManager(rdb, 5*time.Minute)
-	mailer := mail.NewLogMailer()
+
+	var mailer mail.Mailer
+	mailProvider := config.GetEnv("MAIL_PROVIDER", "log")
+	if mailProvider == "smtp" {
+		smtpMailer, err := mail.NewSMTPMailer(mail.SMTPConfig{
+			Host:     config.GetEnv("SMTP_HOST", "smtp.gmail.com"),
+			Port:     config.GetEnv("SMTP_PORT", "587"),
+			Username: config.GetEnv("SMTP_USERNAME", ""),
+			Password: config.GetEnv("SMTP_PASSWORD", ""),
+			From:     config.GetEnv("SMTP_FROM", ""),
+		})
+		if err != nil {
+			appLogger.Fatal("Failed to initialize SMTP mailer", zap.Error(err))
+		}
+		mailer = smtpMailer
+		appLogger.Info("SMTP mailer enabled", zap.String("host", config.GetEnv("SMTP_HOST", "smtp.gmail.com")))
+	} else {
+		mailer = mail.NewLogMailer()
+		appLogger.Warn("MAIL_PROVIDER is not set to 'smtp'; OTP emails will only be logged to stdout")
+	}
 
 	googleClientID := config.GetEnv("GOOGLE_CLIENT_ID", "")
 	googleValidator := google.NewIDTokenValidator(googleClientID)

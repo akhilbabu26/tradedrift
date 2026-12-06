@@ -22,7 +22,7 @@ func TestSMTPMailer_RendersPurposeAndOTP(t *testing.T) {
 	var capturedTo []string
 	var capturedMsg string
 
-	m.sendMail = func(addr string, a smtp.Auth, from string, to []string, msg []byte) error {
+	m.sendMail = func(ctx context.Context, addr string, a smtp.Auth, from string, to []string, msg []byte) error {
 		capturedFrom = from
 		capturedTo = to
 		capturedMsg = string(msg)

@@ -63,7 +63,7 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx, cancel := common.OutgoingCtx(r, 5*time.Second)
+	ctx, cancel := common.OutgoingCtx(r, 15*time.Second)
 	defer cancel()
 
 	res, err := h.client.Register(ctx, &authv1.RegisterRequest{
@@ -112,7 +112,7 @@ func (h *Handler) ResendVerification(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx, cancel := common.OutgoingCtx(r, 5*time.Second)
+	ctx, cancel := common.OutgoingCtx(r, 15*time.Second)
 	defer cancel()
 
 	_, err := h.client.ResendVerificationCode(ctx, &authv1.ResendVerificationCodeRequest{Email: req.Email})
@@ -183,7 +183,7 @@ func (h *Handler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx, cancel := common.OutgoingCtx(r, 5*time.Second)
+	ctx, cancel := common.OutgoingCtx(r, 15*time.Second)
 	defer cancel()
 
 	_, err := h.client.ForgotPassword(ctx, &authv1.ForgotPasswordRequest{Email: req.Email})

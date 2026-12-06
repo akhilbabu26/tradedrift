@@ -26,7 +26,7 @@ type SMTPConfig struct {
 // SMTPMailer implements Mailer using an authenticated SMTP server (e.g., Gmail App Password).
 type SMTPMailer struct {
 	cfg      SMTPConfig
-	sendMail func(addr string, a smtp.Auth, from string, to []string, msg []byte) error
+	sendMail func(ctx context.Context, addr string, a smtp.Auth, from string, to []string, msg []byte) error
 }
 
 // NewSMTPMailer validates SMTPConfig and returns a ready-to-use SMTPMailer.
@@ -188,14 +188,17 @@ func (m *SMTPMailer) sendOTPEmail(ctx context.Context, toEmail, subject string, 
 
 	addr := net.JoinHostPort(m.cfg.Host, m.cfg.Port)
 	auth := smtp.PlainAuth("", m.cfg.Username, m.cfg.Password, m.cfg.Host)
-	return m.sendMail(addr, auth, m.cfg.From, []string{toEmail}, msg.Bytes())
+	return m.sendMail(ctx, addr, auth, m.cfg.From, []string{toEmail}, msg.Bytes())
 }
 
-func (m *SMTPMailer) defaultSendMail(addr string, auth smtp.Auth, from string, to []string, msg []byte) error {
-	conn, err := net.DialTimeout("tcp", addr, m.cfg.Timeout)
+func (m *SMTPMailer) defaultSendMail(ctx context.Context, addr string, auth smtp.Auth, from string, to []string, msg []byte) error {
+	dialer := &net.Dialer{Timeout: m.cfg.Timeout}
+	// Force IPv4 ("tcp4") so Docker containers without IPv6 routing never stall dialing smtp.gmail.com.
+	conn, err := dialer.DialContext(ctx, "tcp4", addr)
 	if err != nil {
 		return fmt.Errorf("smtp dial %s failed: %w", addr, err)
 	}
+	_ = conn.SetDeadline(time.Now().Add(m.cfg.Timeout))
 
 	client, err := smtp.NewClient(conn, m.cfg.Host)
 	if err != nil {

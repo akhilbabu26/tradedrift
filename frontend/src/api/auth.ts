@@ -65,7 +65,7 @@ export const authApi = {
     client.post<LoginResponse>('/api/v1/auth/login', data),
 
   register: (data: RegisterRequest) =>
-    client.post<RegisterResponse>('/api/v1/auth/register', data),
+    client.post<RegisterResponse>('/api/v1/auth/register', data, { timeout: 20000 }),
 
   googleLogin: (idToken: string) =>
     client.post<GoogleLoginResponse>('/api/v1/auth/google', { idToken }),
@@ -80,10 +80,10 @@ export const authApi = {
     client.post<{ user: User; accessToken: string; refreshToken: string }>('/api/v1/auth/verify', data),
 
   resendVerification: (data: { email: string }) =>
-    client.post<{ success: boolean }>('/api/v1/auth/resend', data),
+    client.post<{ success: boolean }>('/api/v1/auth/resend', data, { timeout: 20000 }),
 
   forgotPassword: (data: { email: string }) =>
-    client.post<{ success: boolean }>('/api/v1/auth/forgot-password', data),
+    client.post<{ success: boolean }>('/api/v1/auth/forgot-password', data, { timeout: 20000 }),
 
   resetPassword: (data: { email: string; code: string; newPassword: string }) =>
     client.post<{ success: boolean }>('/api/v1/auth/reset-password', data),

@@ -268,8 +268,8 @@ export default function LoginPage() {
                   <Link
                     to={
                       identifier.includes('@')
-                        ? `/verify-email?email=${encodeURIComponent(identifier.trim())}`
-                        : '/verify-email'
+                        ? `/verify?email=${encodeURIComponent(identifier.trim())}`
+                        : '/verify'
                     }
                     className="inline-flex items-center gap-1 font-semibold text-[#00C995] hover:text-[#00e6aa] transition-colors"
                   >

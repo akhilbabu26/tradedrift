@@ -184,6 +184,22 @@ func main() {
 	walletReconciler := service.NewWalletReconciler(outboxRepo, walletCl, appLogger, 30*time.Second)
 	go walletReconciler.Start(reconcilerCtx)
 
+	// 7.6. Idempotent Admin Seeder (if ADMIN_SEED_EMAIL is configured)
+	adminSeedEmail := config.GetEnv("ADMIN_SEED_EMAIL", "")
+	if adminSeedEmail != "" {
+		seedCtx, seedCancel := context.WithTimeout(ctx, 10*time.Second)
+		err := authService.EnsureAdminUser(
+			seedCtx,
+			adminSeedEmail,
+			config.GetEnv("ADMIN_SEED_USERNAME", "tradedrift_admin"),
+			config.GetEnv("ADMIN_SEED_PASSWORD", ""),
+		)
+		seedCancel()
+		if err != nil {
+			appLogger.Fatal("Admin seeder failed", zap.Error(err))
+		}
+	}
+
 	// 8. Wire platform JWT verification middleware
 	redisValidator := platformjwt.NewRedisValidator(jwtSecret, rdb, authService)
 

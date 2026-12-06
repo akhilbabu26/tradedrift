@@ -52,6 +52,9 @@ type UserRepository interface{
 	// UpdateStatus updates the user's status (e.g. SUSPENDED, VERIFIED).
 	UpdateStatus(ctx context.Context, id string, status string) error
 
+	// SetRole updates the user's role (e.g. "user", "admin") without altering other fields.
+	SetRole(ctx context.Context, id string, role string) error
+
 	// ListSuspendedUserIDs retrieves paginated user IDs with status = 'SUSPENDED'.
 	ListSuspendedUserIDs(ctx context.Context, limit, offset int) ([]string, int, error)
 }

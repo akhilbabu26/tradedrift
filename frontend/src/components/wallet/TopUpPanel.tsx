@@ -154,27 +154,41 @@ export default function TopUpPanel({ dailyUsage, onPay, submitting = false }: To
 
         {/* Bottom Actions Cluster */}
         <div className="flex flex-col gap-3 pt-2">
-          {/* Pay Action Button */}
-          <button
-            type="submit"
-            disabled={isActionDisabled}
-            className="w-full py-2.5 rounded-lg bg-[#10b981] hover:bg-[#0ea572] active:bg-[#059669] disabled:opacity-50 disabled:cursor-not-allowed text-[#08090B] font-extrabold text-sm transition-all shadow-[0_2px_8px_rgba(16,185,129,0.3)] hover:shadow-[0_4px_12px_rgba(16,185,129,0.4)] flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#10b981]/50"
-          >
-            {submitting ? (
-              <>
-                <span className="w-4 h-4 border-2 border-[#08090B] border-t-transparent rounded-full animate-spin" />
-                Processing...
-              </>
-            ) : !hasUsage ? (
-              'Daily Limit Unavailable'
-            ) : isDailyLimitReached ? (
-              'Daily Limit Reached (₹10 / 10,000 USDT max per day)'
-            ) : exceedsRemaining ? (
-              `Exceeds Limit (Only ₹${remainingInr} remaining today)`
-            ) : (
-              `Pay ₹${inrAmount} & Get ${formatPrice(virtualUsdt.toString())} USDT`
-            )}
-          </button>
+          {/* Pay Action Button with Mock/Test Mode Hover Tooltip */}
+          <div className="relative group">
+            <div
+              role="tooltip"
+              className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2.5 w-72 rounded-xl bg-[#181A1E] border border-[#2C3038] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#E4E7EC] shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 z-20"
+            >
+              <p className="font-semibold text-[#10b981] mb-1">Test / Mock Mode</p>
+              <p className="text-[#A7ADB5]">
+                No real money is charged. In Razorpay, select{' '}
+                <span className="text-white font-medium">Netbanking</span> and choose{' '}
+                <span className="text-white font-medium">Success</span> or{' '}
+                <span className="text-white font-medium">Failure</span> to test crediting or failing the payment.
+              </p>
+            </div>
+            <button
+              type="submit"
+              disabled={isActionDisabled}
+              className="w-full py-2.5 rounded-lg bg-[#10b981] hover:bg-[#0ea572] active:bg-[#059669] disabled:opacity-50 disabled:cursor-not-allowed text-[#08090B] font-extrabold text-sm transition-all shadow-[0_2px_8px_rgba(16,185,129,0.3)] hover:shadow-[0_4px_12px_rgba(16,185,129,0.4)] flex items-center justify-center gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#10b981]/50"
+            >
+              {submitting ? (
+                <>
+                  <span className="w-4 h-4 border-2 border-[#08090B] border-t-transparent rounded-full animate-spin" />
+                  Processing...
+                </>
+              ) : !hasUsage ? (
+                'Daily Limit Unavailable'
+              ) : isDailyLimitReached ? (
+                'Daily Limit Reached (₹10 / 10,000 USDT max per day)'
+              ) : exceedsRemaining ? (
+                `Exceeds Limit (Only ₹${remainingInr} remaining today)`
+              ) : (
+                `Pay ₹${inrAmount} & Get ${formatPrice(virtualUsdt.toString())} USDT`
+              )}
+            </button>
+          </div>
 
           {/* Trust Badges */}
           <div className="pt-2 border-t border-[#202225] flex flex-col items-center gap-2 select-none">

@@ -16,9 +16,36 @@ export default function ResetPasswordPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm]   = useState(false)
   const [loading, setLoading]           = useState(false)
+  const [resending, setResending]       = useState(false)
+  const [cooldown, setCooldown]         = useState(60)
+  const [resendSuccess, setResendSuccess] = useState('')
   const [error, setError]               = useState('')
   const [done, setDone]                 = useState(false)
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
+
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const timer = setInterval(() => {
+      setCooldown((prev) => prev - 1)
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [cooldown])
+
+  const handleResend = async () => {
+    if (!emailParam || cooldown > 0 || resending) return
+    setResending(true)
+    setError('')
+    try {
+      await authApi.forgotPassword({ email: emailParam })
+      setResendSuccess('A new reset code has been sent to your email.')
+      setCooldown(60)
+      setTimeout(() => setResendSuccess(''), 4000)
+    } catch {
+      setError('Failed to resend reset code. Please try again.')
+    } finally {
+      setResending(false)
+    }
+  }
 
   useEffect(() => {
     if (emailParam) {
@@ -280,6 +307,25 @@ export default function ResetPasswordPage() {
         >
           {loading ? 'Updating password…' : 'Set New Password'}
         </button>
+
+        {resendSuccess && (
+          <p className="text-xs text-[#00C995] text-center">{resendSuccess}</p>
+        )}
+
+        <div className="text-center pt-1">
+          <button
+            type="button"
+            disabled={!emailParam || cooldown > 0 || resending}
+            onClick={handleResend}
+            className="text-xs font-semibold text-[#00C995] hover:text-[#00e6aa] disabled:text-slate-500 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          >
+            {resending
+              ? 'Resending code…'
+              : cooldown > 0
+                ? `Resend code in ${cooldown}s`
+                : 'Resend reset code'}
+          </button>
+        </div>
       </form>
 
       {/* Footer */}

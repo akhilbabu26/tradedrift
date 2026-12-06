@@ -120,6 +120,23 @@ func (m *mockOpsRepo) GetLatestMarketStates(ctx context.Context) ([]repository.M
 	return res, nil
 }
 
+func (m *mockOpsRepo) List(ctx context.Context, opType, status, targetID string, limit, offset int) ([]*domain.AdminOperation, int, error) {
+	var out []*domain.AdminOperation
+	for _, op := range m.operations {
+		if opType != "" && op.OperationType != opType {
+			continue
+		}
+		if status != "" && string(op.Status) != status {
+			continue
+		}
+		if targetID != "" && op.TargetID != targetID {
+			continue
+		}
+		out = append(out, op)
+	}
+	return out, len(out), nil
+}
+
 func TestAdminService_HaltMarket_Idempotent(t *testing.T) {
 	opsRepo := newMockOpsRepo()
 	txMgr := &mockTxManager{

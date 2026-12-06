@@ -46,6 +46,10 @@ func NewAdminService(
 	}
 }
 
+func (s *AdminService) ListOperations(ctx context.Context, opType, status, targetID string, limit, offset int) ([]*domain.AdminOperation, int, error) {
+	return s.opsRepo.List(ctx, opType, status, targetID, limit, offset)
+}
+
 func (s *AdminService) SetRedisWithRetry(ctx context.Context, key, val string, maxRetries int) error {
 	if s.rdb == nil {
 		return errors.New("redis client uninitialized")

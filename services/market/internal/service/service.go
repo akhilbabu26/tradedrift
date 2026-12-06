@@ -69,6 +69,26 @@ func NewMarketService(marketRepo repository.MarketRepository, candleRepo reposit
 	return svc
 }
 
+func (s *marketService) overlayHaltStatus(ctx context.Context, markets ...*repository.Market) {
+	if s.rdb == nil || len(markets) == 0 {
+		return
+	}
+	keys := make([]string, len(markets))
+	for i, m := range markets {
+		keys[i] = "market:halted:" + m.ID
+	}
+	vals, err := s.rdb.MGet(ctx, keys...).Result()
+	if err != nil {
+		s.logger.Warn("marketService: failed to check Redis halt state; using DB status", zap.Error(err))
+		return
+	}
+	for i, v := range vals {
+		if str, ok := v.(string); ok && str == "1" {
+			markets[i].Status = "HALTED"
+		}
+	}
+}
+
 func (s *marketService) GetMarket(ctx context.Context, id string) (*repository.Market, error) {
 	id = strings.TrimSpace(id)
 	if id == "" {
@@ -81,11 +101,17 @@ func (s *marketService) GetMarket(ctx context.Context, id string) (*repository.M
 		}
 		return nil, fmt.Errorf("get market: %w", err)
 	}
+	s.overlayHaltStatus(ctx, m)
 	return m, nil
 }
 
 func (s *marketService) ListMarkets(ctx context.Context) ([]*repository.Market, error) {
-	return s.marketRepo.ListMarkets(ctx)
+	markets, err := s.marketRepo.ListMarkets(ctx)
+	if err != nil {
+		return nil, err
+	}
+	s.overlayHaltStatus(ctx, markets...)
+	return markets, nil
 }
 
 func (s *marketService) GetTicker(ctx context.Context, marketID string) (*repository.Ticker24h, error) {

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
+  LayoutGrid,
   TrendingUp,
   BarChart2,
   Briefcase,
@@ -9,6 +10,10 @@ import {
   ClipboardList,
   LineChart,
   User,
+  Users,
+  Activity,
+  AlertTriangle,
+  FileText,
   Settings,
   LogOut,
   LogIn,
@@ -26,6 +31,7 @@ export interface AppSidebarProps {
   onToggleCollapse?: () => void
   mobileOpen?: boolean
   onCloseMobile?: () => void
+  variant?: 'user' | 'admin'
 }
 
 interface NavItemConfig {
@@ -54,7 +60,9 @@ export default function AppSidebar({
   onToggleCollapse,
   mobileOpen = false,
   onCloseMobile,
+  variant = 'user',
 }: AppSidebarProps) {
+  const isAdmin = variant === 'admin'
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const storeAuth = useAuthStore((s) => s.isAuthenticated)
@@ -136,48 +144,70 @@ export default function AppSidebar({
     navigate('/login')
   }
 
-  const displayName = user?.username || (user?.email ? user.email.split('@')[0] : 'Trader')
+  const displayName = isAdmin
+    ? user?.username || 'Admin'
+    : user?.username || (user?.email ? user.email.split('@')[0] : 'Trader')
 
-  // Primary navigation grouped exactly matching reference
-  const SECTIONS: NavSectionConfig[] = [
-    {
-      title: 'OVERVIEW',
-      items: [
-        { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      ],
-    },
-    {
-      title: 'TRADING',
-      items: [
-        { to: '/trade', label: 'Trade', icon: TrendingUp },
-        { to: '/markets', label: 'Markets', icon: BarChart2 },
-      ],
-    },
-    {
-      title: 'ACCOUNT',
-      items: [
-        { to: '/portfolio', label: 'Portfolio', icon: Briefcase },
-        { to: '/wallet', label: 'Wallet', icon: Wallet },
-        { to: '/orders', label: 'Orders', icon: ClipboardList },
-      ],
-    },
-    {
-      title: 'ANALYTICS',
-      items: [
-        { to: '/analytics', label: 'Analytics', icon: LineChart },
-      ],
-    },
-    {
-      title: 'SETTINGS',
-      items: [
-        { to: '/profile', label: 'Profile', icon: User },
-        { to: '/settings', label: 'Settings', icon: Settings },
-        isAuthenticated
-          ? { label: 'Log out', icon: LogOut, action: handleLogout }
-          : { to: `/login?returnUrl=${encodeURIComponent(pathname)}`, label: 'Sign in', icon: LogIn },
-      ],
-    },
-  ]
+  // Primary navigation grouped by mode
+  const SECTIONS: NavSectionConfig[] = isAdmin
+    ? [
+        {
+          title: 'OPERATIONS',
+          items: [
+            { to: '/admin', label: 'Command Center', icon: LayoutGrid },
+            { to: '/admin/health', label: 'System Health', icon: Activity },
+            { to: '/admin/incidents', label: 'Incidents', icon: AlertTriangle },
+            { to: '/admin/markets', label: 'Market Controls', icon: BarChart2 },
+            { to: '/admin/users', label: 'Users & Wallets', icon: Users },
+            { to: '/admin/audit', label: 'Audit Logs', icon: FileText },
+          ],
+        },
+        {
+          title: 'SESSION',
+          items: [
+            { label: 'Log out', icon: LogOut, action: handleLogout },
+          ],
+        },
+      ]
+    : [
+        {
+          title: 'OVERVIEW',
+          items: [
+            { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+          ],
+        },
+        {
+          title: 'TRADING',
+          items: [
+            { to: '/trade', label: 'Trade', icon: TrendingUp },
+            { to: '/markets', label: 'Markets', icon: BarChart2 },
+          ],
+        },
+        {
+          title: 'ACCOUNT',
+          items: [
+            { to: '/portfolio', label: 'Portfolio', icon: Briefcase },
+            { to: '/wallet', label: 'Wallet', icon: Wallet },
+            { to: '/orders', label: 'Orders', icon: ClipboardList },
+          ],
+        },
+        {
+          title: 'ANALYTICS',
+          items: [
+            { to: '/analytics', label: 'Analytics', icon: LineChart },
+          ],
+        },
+        {
+          title: 'SETTINGS',
+          items: [
+            { to: '/profile', label: 'Profile', icon: User },
+            { to: '/settings', label: 'Settings', icon: Settings },
+            isAuthenticated
+              ? { label: 'Log out', icon: LogOut, action: handleLogout }
+              : { to: `/login?returnUrl=${encodeURIComponent(pathname)}`, label: 'Sign in', icon: LogIn },
+          ],
+        },
+      ]
 
   // Close mobile drawer on Escape key
   useEffect(() => {
@@ -191,14 +221,20 @@ export default function AppSidebar({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [mobileOpen, onCloseMobile])
 
-  // Shared 3D Active Pill styling
-  const activeStyle: React.CSSProperties = {
-    background: 'linear-gradient(180deg, #2D3036 0%, #1E2024 45%, #141619 100%)',
-    border: '1px solid rgba(255, 255, 255, 0.08)',
-    borderTop: '1px solid rgba(255, 255, 255, 0.22)',
-    boxShadow:
-      '0 8px 18px -3px rgba(0, 0, 0, 0.75), 0 2px 4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.4)',
-  }
+  // Shared 3D Active Pill styling (emerald-accented for admin, charcoal 3D for user)
+  const activeStyle: React.CSSProperties = isAdmin
+    ? {
+        background: 'linear-gradient(90deg, rgba(0, 201, 149, 0.18) 0%, rgba(0, 201, 149, 0.06) 100%)',
+        border: '1px solid rgba(0, 201, 149, 0.35)',
+        boxShadow: '0 4px 14px -2px rgba(0, 201, 149, 0.12)',
+      }
+    : {
+        background: 'linear-gradient(180deg, #2D3036 0%, #1E2024 45%, #141619 100%)',
+        border: '1px solid rgba(255, 255, 255, 0.08)',
+        borderTop: '1px solid rgba(255, 255, 255, 0.22)',
+        boxShadow:
+          '0 8px 18px -3px rgba(0, 0, 0, 0.75), 0 2px 4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.4)',
+      }
 
   const renderNavContent = (collapsed: boolean = isCollapsed, isMobileDrawer: boolean = false) => (
     <div className="flex flex-col h-full select-none">
@@ -209,19 +245,26 @@ export default function AppSidebar({
         } border-b border-[#242629]/50 flex-shrink-0`}
       >
         <Link
-          to={isAuthenticated ? '/dashboard' : '/trade'}
+          to={isAdmin ? '/admin' : isAuthenticated ? '/dashboard' : '/trade'}
           onClick={onCloseMobile}
           className="flex items-center gap-2.5 group focus:outline-none min-w-0"
-          aria-label="TradeDrift home"
+          aria-label={isAdmin ? 'TradeDrift Admin home' : 'TradeDrift home'}
         >
           <TradeDriftSymbol size={28} className="flex-shrink-0 group-hover:scale-105 transition-transform" />
           {!collapsed && (
             <div className="flex flex-col min-w-0">
-              <span className="text-[17px] font-bold text-white tracking-tight leading-none group-hover:text-zinc-200 transition-colors">
-                TradeDrift
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[17px] font-bold text-white tracking-tight leading-none group-hover:text-zinc-200 transition-colors">
+                  TradeDrift
+                </span>
+                {isAdmin && (
+                  <span className="px-1.5 py-0.5 rounded-md bg-[#00C995]/15 border border-[#00C995]/30 text-[#00C995] text-[10px] font-semibold leading-none">
+                    Admin
+                  </span>
+                )}
+              </div>
               <span className="text-[10px] text-[#777D85] font-normal leading-none mt-1 truncate">
-                Trade Smarter. Drift Further.
+                {isAdmin ? 'Trade Smarter. Operate Safer.' : 'Trade Smarter. Drift Further.'}
               </span>
             </div>
           )}
@@ -270,13 +313,31 @@ export default function AppSidebar({
         {/* Account Information (Only when expanded) */}
         {!collapsed && (
           <div className="px-2 pt-1 pb-3 mb-2 border-b border-[#242629]/50">
-            <div className="text-[14px] font-semibold text-[#F5F5F5] leading-snug truncate">
-              {displayName}
-            </div>
-            {lastLoginStr && (
-              <div className="text-[11px] text-[#777D85] mt-0.5 truncate">
-                Last login: {lastLoginStr}
+            {isAdmin ? (
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-[#1C2126] border border-[#2C333B] flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
+                  {displayName.charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[13px] font-semibold text-[#F5F5F5] leading-snug truncate">
+                    {displayName}
+                  </div>
+                  <div className="text-[11px] text-[#777D85] truncate">
+                    {user?.email || 'admin@tradedrift.com'}
+                  </div>
+                </div>
               </div>
+            ) : (
+              <>
+                <div className="text-[14px] font-semibold text-[#F5F5F5] leading-snug truncate">
+                  {displayName}
+                </div>
+                {lastLoginStr && (
+                  <div className="text-[11px] text-[#777D85] mt-0.5 truncate">
+                    Last login: {lastLoginStr}
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
@@ -304,7 +365,7 @@ export default function AppSidebar({
                     const isActive =
                       Boolean(item.to) &&
                       (pathname === item.to ||
-                        (item.to !== '/dashboard' && pathname.startsWith(item.to!)))
+                        (item.to !== '/dashboard' && item.to !== '/admin' && pathname.startsWith(item.to!)))
 
                     if (item.action) {
                       return (
@@ -366,6 +427,18 @@ export default function AppSidebar({
           })}
         </div>
       </div>
+
+      {isAdmin && !collapsed && (
+        <div className="px-3 py-3 border-t border-[#242629]/60 flex-shrink-0 space-y-2">
+          <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#121519] border border-[#242629] text-xs font-medium text-slate-200">
+            <span className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#00C995]" />
+              <span>Production</span>
+            </span>
+          </div>
+          <div className="px-1 text-[10px] font-mono text-[#64748b]">v1.0.0</div>
+        </div>
+      )}
     </div>
   )
 

@@ -15,6 +15,11 @@ import {
   ClipboardList,
   LineChart,
   LayoutDashboard,
+  LayoutGrid,
+  Activity,
+  AlertTriangle,
+  Users,
+  FileText,
   LogIn,
 } from 'lucide-react'
 import { useNotificationStore, selectUnreadCount } from '../../store/notificationStore'
@@ -26,6 +31,7 @@ import { prefetchRoute } from '../../utils/routePrefetch'
 
 export interface AppHeaderProps {
   onOpenMobile?: () => void
+  variant?: 'user' | 'admin'
 }
 
 interface SearchableMarket {
@@ -85,17 +91,28 @@ const SEARCHABLE_PAGES = [
   { to: '/profile', label: 'Profile', icon: User },
 ]
 
+const ADMIN_SEARCHABLE_PAGES = [
+  { to: '/admin', label: 'Command Center', icon: LayoutGrid },
+  { to: '/admin/health', label: 'System Health', icon: Activity },
+  { to: '/admin/incidents', label: 'Incidents', icon: AlertTriangle },
+  { to: '/admin/markets', label: 'Market Controls', icon: BarChart2 },
+  { to: '/admin/users', label: 'Users & Wallets', icon: Users },
+  { to: '/admin/audit', label: 'Audit Logs', icon: FileText },
+]
+
 /**
  * TradeDrift Top Header
  *
  * Slim, cohesive top header providing global search, real-time WebSocket
- * connectivity status, notification bell, and user profile management.
+ * connectivity status, notification bell, and user/admin profile controls.
  */
-function AppHeader({ onOpenMobile }: AppHeaderProps) {
+function AppHeader({ onOpenMobile, variant = 'user' }: AppHeaderProps) {
+  const isAdmin = variant === 'admin'
   const navigate = useNavigate()
   const location = useLocation()
   const storeIsAuth = useAuthStore((s) => s.isAuthenticated)
   const isAuthenticated = storeIsAuth || useAuthStore.getState().isAuthenticated
+  const user = useAuthStore((s) => s.user)
 
   const [wsStatus, setWsStatus] = useState<ConnectionStatus>('connecting')
   const [wsLatency, setWsLatency] = useState<number>(0)
@@ -143,8 +160,9 @@ function AppHeader({ onOpenMobile }: AppHeaderProps) {
       m.id.toLowerCase().includes(query)
   )
 
+  const searchablePages = isAdmin ? ADMIN_SEARCHABLE_PAGES : SEARCHABLE_PAGES
   const filteredPages = query
-    ? SEARCHABLE_PAGES.filter((item) => item.label.toLowerCase().includes(query))
+    ? searchablePages.filter((item) => item.label.toLowerCase().includes(query))
     : []
 
   const handleSelectMarket = (marketId: string) => {
@@ -190,7 +208,7 @@ function AppHeader({ onOpenMobile }: AppHeaderProps) {
 
         {/* Mobile Brand when sidebar is off-screen */}
         <div className="lg:hidden flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-          <Link to="/dashboard" className="flex items-center gap-1.5 sm:gap-2">
+          <Link to={isAdmin ? '/admin' : '/dashboard'} className="flex items-center gap-1.5 sm:gap-2">
             <TradeDriftSymbol size={22} />
             <span className="text-sm sm:text-base font-bold text-white tracking-tight hidden min-[360px]:inline">
               TradeDrift
@@ -210,8 +228,8 @@ function AppHeader({ onOpenMobile }: AppHeaderProps) {
             }}
             onFocus={() => setSearchOpen(true)}
             onKeyDown={handleSearchKeyDown}
-            placeholder="Search markets..."
-            aria-label="Search markets"
+            placeholder={isAdmin ? 'Search users, markets, incidents...' : 'Search markets...'}
+            aria-label={isAdmin ? 'Search users, markets, incidents' : 'Search markets'}
             className="w-full pl-8 pr-7 py-1.5 bg-[#151719] border border-[#292C30] rounded-xl text-xs text-[#F2F3F5] placeholder-[#777E87] shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_2px_4px_rgba(0,0,0,0.3)] hover:border-[#777E87]/60 focus:outline-none focus:border-[#D9DCE0]/60 transition-all"
           />
           {searchValue && (
@@ -349,9 +367,9 @@ function AppHeader({ onOpenMobile }: AppHeaderProps) {
         {/* ── Notifications ───────────────────────────────────────────────── */}
         <button
           type="button"
-          onClick={() => navigate('/notifications')}
-          onMouseEnter={() => prefetchRoute('/notifications')}
-          onFocus={() => prefetchRoute('/notifications')}
+          onClick={() => navigate(isAdmin ? '/admin/incidents' : '/notifications')}
+          onMouseEnter={() => prefetchRoute(isAdmin ? '/admin/incidents' : '/notifications')}
+          onFocus={() => prefetchRoute(isAdmin ? '/admin/incidents' : '/notifications')}
           aria-label="Notifications"
           className="relative p-2 rounded-xl bg-[#151719] border border-[#292C30] text-[#A7ADB5] hover:text-[#F2F3F5] hover:border-[#777E87]/60 shadow-[0_2px_4px_rgba(0,0,0,0.3)] transition-colors flex-shrink-0 cursor-pointer"
         >
@@ -362,6 +380,15 @@ function AppHeader({ onOpenMobile }: AppHeaderProps) {
             </span>
           )}
         </button>
+
+        {isAdmin && (
+          <div
+            title={user?.email || 'Admin'}
+            className="w-8 h-8 rounded-full bg-[#151719] border border-[#00C995]/50 text-[#00C995] text-xs font-bold flex items-center justify-center flex-shrink-0"
+          >
+            {(user?.username || user?.email || 'A').charAt(0).toUpperCase()}
+          </div>
+        )}
       </div>
     </header>
   )

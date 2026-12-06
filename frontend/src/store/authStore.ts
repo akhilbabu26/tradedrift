@@ -45,8 +45,8 @@ const safeStorage = {
   },
 }
 
-/** Extracts user_id or sub from JWT token if available */
-export function extractUserIdFromJwt(token: string | null): string | null {
+/** Extracts a string claim from a JWT payload without trusting it for security enforcement */
+function extractClaimFromJwt(token: string | null, keys: string[]): string | null {
   if (!token) return null
   try {
     const parts = token.split('.')
@@ -59,11 +59,23 @@ export function extractUserIdFromJwt(token: string | null): string | null {
         .join('')
     )
     const decoded = JSON.parse(jsonPayload)
-    const id = decoded.user_id || decoded.sub || decoded.userId
-    return id ? String(id).trim() : null
+    for (const k of keys) {
+      if (decoded[k]) return String(decoded[k]).trim()
+    }
+    return null
   } catch {
     return null
   }
+}
+
+/** Extracts user_id or sub from JWT token if available */
+export function extractUserIdFromJwt(token: string | null): string | null {
+  return extractClaimFromJwt(token, ['user_id', 'sub', 'userId'])
+}
+
+/** Extracts role hint from JWT token for client-side navigation only (backend enforces authorization) */
+export function extractRoleFromJwt(token: string | null): string | null {
+  return extractClaimFromJwt(token, ['role'])
 }
 
 /** Normalizes user representation across userId, user_id, and id */
@@ -79,6 +91,7 @@ export function normalizeUser(raw: any, tokenFallback?: string | null): User | n
 
   const email = raw?.email || ''
   const username = raw?.username || ''
+  const role = raw?.role || (tokenFallback ? extractRoleFromJwt(tokenFallback) : null) || 'user'
 
   if (!resolvedId && !email && !username) {
     return null
@@ -88,6 +101,7 @@ export function normalizeUser(raw: any, tokenFallback?: string | null): User | n
     userId: String(resolvedId).trim(),
     email: String(email).trim(),
     username: String(username).trim(),
+    role: String(role).trim(),
   }
 }
 

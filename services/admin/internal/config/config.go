@@ -10,10 +10,11 @@ import (
 
 // Config holds all configuration values for the Admin Service.
 type Config struct {
-	Port           string
-	LogLevel       string
-	PostgresDSN    string
-	AuthGRPCAddr   string
+	Port            string
+	LogLevel        string
+	PostgresDSN     string
+	AuthPostgresDSN string
+	AuthGRPCAddr    string
 	WalletGRPCAddr string
 	JWTSecret      string
 	KafkaBrokers   string
@@ -80,10 +81,11 @@ func Load() (*Config, error) {
 	}
 
 	return &Config{
-		Port:           platformconfig.GetEnv("PORT", "8085"),
-		LogLevel:       logLevel,
-		PostgresDSN:    postgresDSN,
-		AuthGRPCAddr:   platformconfig.GetEnv("AUTH_GRPC_ADDR", "localhost:50051"),
+		Port:            platformconfig.GetEnv("PORT", "8085"),
+		LogLevel:        logLevel,
+		PostgresDSN:     postgresDSN,
+		AuthPostgresDSN: platformconfig.GetEnv("AUTH_POSTGRES_DSN", ""),
+		AuthGRPCAddr:    platformconfig.GetEnv("AUTH_GRPC_ADDR", "localhost:50051"),
 		WalletGRPCAddr: platformconfig.GetEnv("WALLET_GRPC_ADDR", "localhost:50052"),
 		JWTSecret:      jwtSecret,
 		KafkaBrokers:   kafkaBrokers,

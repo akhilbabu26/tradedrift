@@ -52,6 +52,7 @@ type OperationsRepository interface {
 	UpdateStatus(ctx context.Context, id string, status domain.OperationStatus, responseBody []byte) error
 	GetOperationsSummary(ctx context.Context, since time.Time) (*OperationsSummaryStats, error)
 	GetLatestMarketStates(ctx context.Context) ([]MarketStateSnapshot, error)
+	List(ctx context.Context, opType, status, targetID string, limit, offset int) ([]*domain.AdminOperation, int, error)
 }
 
 // OutboxBacklogStats provides operational metrics on unpublished events.

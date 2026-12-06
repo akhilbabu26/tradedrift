@@ -141,6 +141,7 @@ services:
     environment:
       PORT: "8085"
       POSTGRES_DSN: postgres://postgres:123@host.docker.internal:5432/tradedrift_admin?sslmode=disable
+      AUTH_POSTGRES_DSN: postgres://postgres:123@host.docker.internal:5432/tradedrift_auth?sslmode=disable
       AUTH_GRPC_ADDR: auth:50051
       WALLET_GRPC_ADDR: wallet:50052
       JWT_SECRET: super-secret-jwt-key-tradedrift-dev-32bytes
@@ -378,6 +379,9 @@ services:
       GATEWAY_RATE_LIMIT_RPS: "50"
       GATEWAY_RATE_LIMIT_BURST: "100"
       TOPUP_ADDR: "http://wallet-topup:8084"
+      ADMIN_ADDR: "http://admin:8085"
+      MATCHING_ENGINE_HTTP_ADDR: "http://matching-engine:8082"
+      RECONCILIATION_ADMIN_SECRET: "${RECONCILIATION_ADMIN_SECRET:-}"
       LOG_LEVEL: "info"
     ports:
       - "8080:8080"

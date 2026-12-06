@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff, Mail, Lock, ShieldCheck, Coins, BarChart3, PieChart, ChevronRight } from 'lucide-react'
 import toast from 'react-hot-toast'
 import AuthCard from '../../components/AuthCard'
-import { useAuthStore } from '../../store/authStore'
+import { useAuthStore, extractRoleFromJwt } from '../../store/authStore'
 import { authApi } from '../../api/auth'
 import GoogleAuthButton from '../../components/auth/GoogleAuthButton'
 import LinkGoogleAccountModal from '../../components/auth/LinkGoogleAccountModal'
@@ -14,8 +14,10 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const returnUrl = searchParams.get('returnUrl')
-  const targetDestination = getSafeReturnUrl(returnUrl, '/dashboard')
-  const { isAuthenticated, setTokens, setUser } = useAuthStore()
+  const { isAuthenticated, user, accessToken, setTokens, setUser } = useAuthStore()
+  const currentRole = user?.role || extractRoleFromJwt(accessToken)
+  const defaultDest = currentRole === 'admin' ? '/admin' : '/dashboard'
+  const targetDestination = getSafeReturnUrl(returnUrl, defaultDest)
 
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
@@ -37,7 +39,8 @@ export default function LoginPage() {
       const { data } = await authApi.login({ identifier, password })
       setTokens(data.accessToken, data.refreshToken)
       if (data.user) setUser(data.user)
-      navigate(targetDestination)
+      const nextRole = data.user?.role || extractRoleFromJwt(data.accessToken)
+      navigate(getSafeReturnUrl(returnUrl, nextRole === 'admin' ? '/admin' : '/dashboard'))
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
@@ -57,7 +60,8 @@ export default function LoginPage() {
         setTokens(data.accessToken, data.refreshToken)
         if (data.user) setUser(data.user)
         toast.success('Signed in with Google successfully!')
-        navigate(targetDestination)
+        const nextRole = data.user?.role || extractRoleFromJwt(data.accessToken)
+        navigate(getSafeReturnUrl(returnUrl, nextRole === 'admin' ? '/admin' : '/dashboard'))
       } else if (data.status === 'LINK_REQUIRED') {
         setPendingLinkEmail(data.email)
         setPendingLinkToken(data.linkToken)

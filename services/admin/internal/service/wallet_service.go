@@ -1,12 +1,15 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"time"
 
 	"go.uber.org/zap"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"tradedrift/services/admin/internal/domain"
 	"tradedrift/services/admin/internal/metrics"
@@ -105,6 +108,12 @@ func (s *AdminService) executeWalletMutation(ctx context.Context, p walletMutati
 		if existing.Status == domain.OperationStatusCompleted {
 			return existing, nil
 		}
+		if existing.Status == domain.OperationStatusFailed {
+			if len(existing.ResponseBody) > 0 && containsCode(existing.ResponseBody, "NOT_FOUND") {
+				return nil, domain.ErrWalletNotFound
+			}
+			return nil, domain.ErrWalletInvalidState
+		}
 		// Operation is in PROCESSING — previous attempt encountered ambiguous failure (e.g. timeout).
 		// Reconcile by re-invoking the idempotent Wallet RPC using the same operation_id.
 		s.log.Info("executeWalletMutation: reconciling existing in-flight operation",
@@ -197,13 +206,42 @@ func (s *AdminService) executeWalletMutation(ctx context.Context, p walletMutati
 			zap.String("asset", p.asset),
 			zap.Error(walletErr),
 		)
-		// Keep operation in PROCESSING with diagnostic metadata so client retry reconciles cleanly.
+
+		grpcCode := codes.Unknown
+		isGRPC := false
+		if st, ok := status.FromError(walletErr); ok {
+			grpcCode = st.Code()
+			isGRPC = true
+		}
+
+		// Terminal business rejections (missing wallet or invalid state): mark FAILED.
+		if isGRPC && (grpcCode == codes.NotFound || grpcCode == codes.InvalidArgument || grpcCode == codes.FailedPrecondition) {
+			codeLabel := "INVALID_STATE"
+			mappedErr := domain.ErrWalletInvalidState
+			if grpcCode == codes.NotFound {
+				codeLabel = "NOT_FOUND"
+				mappedErr = domain.ErrWalletNotFound
+			}
+			failBody, _ := json.Marshal(map[string]interface{}{
+				"code":      codeLabel,
+				"error":     walletErr.Error(),
+				"failed_at": time.Now().UTC().Format(time.RFC3339),
+			})
+			_ = s.opsRepo.UpdateStatus(ctx, op.ID, domain.OperationStatusFailed, failBody)
+			return nil, mappedErr
+		}
+
+		// Transient / ambiguous downstream errors: keep PROCESSING so retry reconciles cleanly.
 		failBody, _ := json.Marshal(map[string]interface{}{
 			"reconciliation_needed": true,
+			"code":                  grpcCode.String(),
 			"last_error":            walletErr.Error(),
 			"failed_at":             time.Now().UTC().Format(time.RFC3339),
 		})
 		_ = s.opsRepo.UpdateStatus(ctx, op.ID, domain.OperationStatusProcessing, failBody)
+		if isGRPC && (grpcCode == codes.Unavailable || grpcCode == codes.DeadlineExceeded) {
+			return nil, domain.ErrWalletUnavailable
+		}
 		return nil, fmt.Errorf("wallet service error: %w", walletErr)
 	}
 
@@ -230,4 +268,8 @@ func (s *AdminService) executeWalletMutation(ctx context.Context, p walletMutati
 		zap.Bool("freeze", p.freeze),
 	)
 	return op, nil
+}
+
+func containsCode(raw json.RawMessage, code string) bool {
+	return bytes.Contains(raw, []byte(`"`+code+`"`))
 }

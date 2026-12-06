@@ -303,6 +303,7 @@ services:
       GOGC: "80"
       AUTO_MIGRATE: "false"
       ADMIN_POSTGRES_DSN: postgres://${POSTGRES_USER:-tradedrift_admin}:${POSTGRES_PASSWORD}@postgres:5432/tradedrift_admin?sslmode=disable
+      AUTH_POSTGRES_DSN: postgres://${POSTGRES_USER:-tradedrift_admin}:${POSTGRES_PASSWORD}@postgres:5432/tradedrift_auth?sslmode=disable
       AUTH_GRPC_ADDR: auth:50051
       WALLET_GRPC_ADDR: wallet:50052
       JWT_SECRET: "${JWT_SECRET:?FATAL: JWT_SECRET must be set in production}"
@@ -647,6 +648,9 @@ services:
       GATEWAY_RATE_LIMIT_RPS: "${GATEWAY_RATE_LIMIT_RPS:-50}"
       GATEWAY_RATE_LIMIT_BURST: "${GATEWAY_RATE_LIMIT_BURST:-100}"
       TOPUP_ADDR: "http://wallet-topup:8084"
+      ADMIN_ADDR: "http://admin:8085"
+      MATCHING_ENGINE_HTTP_ADDR: "http://matching-engine:8082"
+      RECONCILIATION_ADMIN_SECRET: "${RECONCILIATION_ADMIN_SECRET:-}"
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
       # Binds strictly to host 127.0.0.1 so reverse proxy (Nginx) can forward traffic

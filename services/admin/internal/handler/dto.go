@@ -43,24 +43,29 @@ type ResumeMarketRequest struct {
 
 // OperationResponseDTO is the standard response for all admin mutations.
 type OperationResponseDTO struct {
-	OperationID   string          `json:"operation_id"`
-	AdminID       string          `json:"admin_id"`
-	OperationType string          `json:"operation_type"`
-	TargetID      string          `json:"target_id"`
-	Status        string          `json:"status"`
-	ResponseBody  json.RawMessage `json:"response,omitempty"`
-	CreatedAt     string          `json:"created_at"`
+	OperationID    string          `json:"operation_id"`
+	AdminID        string          `json:"admin_id"`
+	AdminEmail     string          `json:"admin_email,omitempty"`
+	IdempotencyKey string          `json:"idempotency_key,omitempty"`
+	OperationType  string          `json:"operation_type"`
+	TargetID       string          `json:"target_id"`
+	Reason         string          `json:"reason,omitempty"`
+	Status         string          `json:"status"`
+	ResponseBody   json.RawMessage `json:"response,omitempty"`
+	CreatedAt      string          `json:"created_at"`
 }
 
 // ToOperationDTO converts a domain.AdminOperation to a REST response.
 func ToOperationDTO(op *domain.AdminOperation) *OperationResponseDTO {
 	return &OperationResponseDTO{
-		OperationID:   op.ID,
-		AdminID:       op.AdminID,
-		OperationType: op.OperationType,
-		TargetID:      op.TargetID,
-		Status:        string(op.Status),
-		ResponseBody:  op.ResponseBody,
-		CreatedAt:     op.CreatedAt.Format(time.RFC3339),
+		OperationID:    op.ID,
+		AdminID:        op.AdminID,
+		IdempotencyKey: op.IdempotencyKey,
+		OperationType:  op.OperationType,
+		TargetID:       op.TargetID,
+		Reason:         op.Reason,
+		Status:         string(op.Status),
+		ResponseBody:   op.ResponseBody,
+		CreatedAt:      op.CreatedAt.Format(time.RFC3339),
 	}
 }

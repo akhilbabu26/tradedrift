@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { User, Mail, Lock, Eye, EyeOff, ShieldCheck, Coins, BarChart3, PieChart, ChevronRight } from 'lucide-react'
 import toast from 'react-hot-toast'
 import AuthCard from '../../components/AuthCard'
@@ -15,7 +15,7 @@ export default function RegisterPage() {
   const [searchParams] = useSearchParams()
   const returnUrl = searchParams.get('returnUrl')
   const targetDestination = getSafeReturnUrl(returnUrl, '/dashboard')
-  const { setTokens, setUser } = useAuthStore()
+  const { isAuthenticated, setTokens, setUser } = useAuthStore()
 
   const [username, setUsername]         = useState('')
   const [email, setEmail]               = useState('')
@@ -31,6 +31,10 @@ export default function RegisterPage() {
   const [pendingLinkEmail, setPendingLinkEmail] = useState('')
   const [pendingLinkToken, setPendingLinkToken] = useState('')
   const [googleLoading, setGoogleLoading]       = useState(false)
+
+  if (isAuthenticated) {
+    return <Navigate to={targetDestination} replace />
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

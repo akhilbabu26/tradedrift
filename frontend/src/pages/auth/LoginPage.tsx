@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff, Mail, Lock, ShieldCheck, Coins, BarChart3, PieChart, ChevronRight } from 'lucide-react'
 import toast from 'react-hot-toast'
 import AuthCard from '../../components/AuthCard'
@@ -15,7 +15,7 @@ export default function LoginPage() {
   const [searchParams] = useSearchParams()
   const returnUrl = searchParams.get('returnUrl')
   const targetDestination = getSafeReturnUrl(returnUrl, '/dashboard')
-  const { setTokens, setUser } = useAuthStore()
+  const { isAuthenticated, setTokens, setUser } = useAuthStore()
 
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
@@ -71,6 +71,10 @@ export default function LoginPage() {
     } finally {
       setGoogleLoading(false)
     }
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to={targetDestination} replace />
   }
 
   return (

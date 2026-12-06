@@ -117,6 +117,7 @@ client.interceptors.response.use(
       original.url &&
         (original.url.includes('/api/v1/auth/login') ||
           original.url.includes('/api/v1/auth/register') ||
+          original.url.includes('/api/v1/auth/google') ||
           original.url.includes('/api/v1/auth/forgot-password') ||
           original.url.includes('/api/v1/auth/reset-password') ||
           original.url.includes('/api/v1/auth/verify'))

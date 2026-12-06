@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuthStore } from '../store/authStore'
 import WebGLBackground from '../components/WebGLBackground'
 import Navbar from '../components/Navbar'
 import TickerBar from '../components/TickerBar'
@@ -11,8 +13,16 @@ import LaunchSimulatorModal from '../components/common/LaunchSimulatorModal'
 
 export default function LandingPage() {
   const [launchModalOpen, setLaunchModalOpen] = useState(false)
+  const navigate = useNavigate()
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
 
-  const handleOpenLaunchModal = () => setLaunchModalOpen(true)
+  const handleOpenLaunchModal = () => {
+    if (isAuthenticated) {
+      navigate('/trade?market=BTC-USDT')
+      return
+    }
+    setLaunchModalOpen(true)
+  }
   const handleCloseLaunchModal = () => setLaunchModalOpen(false)
 
   return (

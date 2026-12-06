@@ -66,6 +66,12 @@ services:
       MIGRATIONS_DIR: services/auth/migrations
       WALLET_ADDR: wallet:50052
       GOOGLE_CLIENT_ID: "778142269213-7e4knagb3r5cfhq2kdrj6nr8qlueobr4.apps.googleusercontent.com"
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-log}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
       LOG_LEVEL: info
 
     ports:

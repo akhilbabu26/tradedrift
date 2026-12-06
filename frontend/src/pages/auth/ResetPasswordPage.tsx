@@ -175,6 +175,9 @@ export default function ResetPasswordPage() {
         <p className="text-xs sm:text-sm text-[#94A3B8] text-center mt-1">
           Enter the code sent to <span className="text-[#00C995] font-semibold">{emailParam}</span>
         </p>
+        <p className="text-[11px] sm:text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-1.5 text-center mt-2.5">
+          Can&apos;t find it in your inbox? Check your <span className="font-semibold">Spam</span> or <span className="font-semibold">Junk</span> folder and enter the code below.
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">

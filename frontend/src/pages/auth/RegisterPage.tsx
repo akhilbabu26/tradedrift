@@ -4,7 +4,7 @@ import { User, Mail, Lock, Eye, EyeOff, ShieldCheck, Coins, BarChart3, PieChart,
 import toast from 'react-hot-toast'
 import AuthCard from '../../components/AuthCard'
 import { authApi } from '../../api/auth'
-import { useAuthStore } from '../../store/authStore'
+import { useAuthStore, extractRoleFromJwt } from '../../store/authStore'
 import GoogleAuthButton from '../../components/auth/GoogleAuthButton'
 import LinkGoogleAccountModal from '../../components/auth/LinkGoogleAccountModal'
 import { TradeDriftSymbol } from '../../components/brand/TradeDriftLogo'
@@ -14,8 +14,9 @@ export default function RegisterPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const returnUrl = searchParams.get('returnUrl')
-  const targetDestination = getSafeReturnUrl(returnUrl, '/dashboard')
-  const { isAuthenticated, setTokens, setUser } = useAuthStore()
+  const { isAuthenticated, user, accessToken, setTokens, setUser } = useAuthStore()
+  const currentRole = user?.role || extractRoleFromJwt(accessToken)
+  const targetDestination = getSafeReturnUrl(returnUrl, currentRole === 'admin' ? '/admin' : '/dashboard')
 
   const [username, setUsername]         = useState('')
   const [email, setEmail]               = useState('')

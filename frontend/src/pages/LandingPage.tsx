@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { useAuthStore } from '../store/authStore'
+import { useAuthStore, extractRoleFromJwt } from '../store/authStore'
 import WebGLBackground from '../components/WebGLBackground'
 import Navbar from '../components/Navbar'
 import TickerBar from '../components/TickerBar'
@@ -15,6 +15,8 @@ export default function LandingPage() {
   const [launchModalOpen, setLaunchModalOpen] = useState(false)
   const navigate = useNavigate()
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const user = useAuthStore((s) => s.user)
+  const accessToken = useAuthStore((s) => s.accessToken)
 
   const handleOpenLaunchModal = () => {
     if (isAuthenticated) {
@@ -26,7 +28,8 @@ export default function LandingPage() {
   const handleCloseLaunchModal = () => setLaunchModalOpen(false)
 
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />
+    const role = user?.role || extractRoleFromJwt(accessToken)
+    return <Navigate to={role === 'admin' ? '/admin' : '/dashboard'} replace />
   }
 
   return (

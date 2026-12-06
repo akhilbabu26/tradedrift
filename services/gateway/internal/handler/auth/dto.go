@@ -1,6 +1,10 @@
 package auth
 
 import (
+	"encoding/base64"
+	"encoding/json"
+	"strings"
+
 	authv1 "tradedrift/platform/api/gen/auth/v1"
 	"tradedrift/services/gateway/internal/handler/common"
 )
@@ -57,6 +61,7 @@ type UserDTO struct {
 	UserID   string `json:"userId"`
 	Email    string `json:"email"`
 	Username string `json:"username"`
+	Role     string `json:"role,omitempty"`
 }
 
 type AuthResponseDTO struct {
@@ -67,7 +72,25 @@ type AuthResponseDTO struct {
 	RefreshTokenExpiresAt string  `json:"refreshTokenExpiresAt"`
 }
 
-func userDTO(u *authv1.User) UserDTO {
+func extractRoleFromJWT(token string) string {
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		return ""
+	}
+	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		return ""
+	}
+	var claims struct {
+		Role string `json:"role"`
+	}
+	if err := json.Unmarshal(payload, &claims); err != nil {
+		return ""
+	}
+	return claims.Role
+}
+
+func userDTO(u *authv1.User, accessToken string) UserDTO {
 	if u == nil {
 		return UserDTO{}
 	}
@@ -75,6 +98,7 @@ func userDTO(u *authv1.User) UserDTO {
 		UserID:   u.UserId,
 		Email:    u.Email,
 		Username: u.Username,
+		Role:     extractRoleFromJWT(accessToken),
 	}
 }
 
@@ -83,7 +107,7 @@ func loginResponseDTO(res *authv1.LoginResponse) AuthResponseDTO {
 		return AuthResponseDTO{}
 	}
 	return AuthResponseDTO{
-		User:                  userDTO(res.User),
+		User:                  userDTO(res.User, res.AccessToken),
 		AccessToken:           res.AccessToken,
 		RefreshToken:          res.RefreshToken,
 		AccessTokenExpiresAt:  common.FormatTimestamp(res.AccessTokenExpiresAt),
@@ -96,7 +120,7 @@ func verifyResponseDTO(res *authv1.VerifyEmailResponse) AuthResponseDTO {
 		return AuthResponseDTO{}
 	}
 	return AuthResponseDTO{
-		User:                  userDTO(res.User),
+		User:                  userDTO(res.User, res.AccessToken),
 		AccessToken:           res.AccessToken,
 		RefreshToken:          res.RefreshToken,
 		AccessTokenExpiresAt:  common.FormatTimestamp(res.AccessTokenExpiresAt),

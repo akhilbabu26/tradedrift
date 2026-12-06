@@ -192,6 +192,57 @@ func (r *operationsRepo) GetLatestMarketStates(ctx context.Context) ([]repositor
 	return states, nil
 }
 
+// List returns paginated admin operations ordered newest-first with optional filters.
+func (r *operationsRepo) List(ctx context.Context, opType, status, targetID string, limit, offset int) ([]*domain.AdminOperation, int, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 25
+	}
+	if offset < 0 {
+		offset = 0
+	}
+
+	countQuery := `
+		SELECT COUNT(*)
+		FROM admin_operations
+		WHERE ($1 = '' OR operation_type = $1)
+		  AND ($2 = '' OR status = $2)
+		  AND ($3 = '' OR target_id ILIKE '%' || $3 || '%')
+	`
+	var total int
+	if err := r.db.QueryRow(ctx, countQuery, opType, status, targetID).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("operations_repo: count list: %w", err)
+	}
+
+	query := `
+		SELECT id, admin_id, idempotency_key, request_id, operation_type,
+		       target_id, reason, status, response_body, created_at, updated_at
+		FROM admin_operations
+		WHERE ($1 = '' OR operation_type = $1)
+		  AND ($2 = '' OR status = $2)
+		  AND ($3 = '' OR target_id ILIKE '%' || $3 || '%')
+		ORDER BY created_at DESC
+		LIMIT $4 OFFSET $5
+	`
+	rows, err := r.db.Query(ctx, query, opType, status, targetID, limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("operations_repo: list: %w", err)
+	}
+	defer rows.Close()
+
+	var ops []*domain.AdminOperation
+	for rows.Next() {
+		op, err := scanOperation(rows)
+		if err != nil {
+			return nil, 0, fmt.Errorf("operations_repo: scan list: %w", err)
+		}
+		ops = append(ops, op)
+	}
+	if ops == nil {
+		ops = []*domain.AdminOperation{}
+	}
+	return ops, total, nil
+}
+
 func scanOperation(row pgx.Row) (*domain.AdminOperation, error) {
 	var op domain.AdminOperation
 	var statusStr string

@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 
 	"tradedrift/services/admin/internal/client"
@@ -26,12 +27,13 @@ type HealthWorkerConfig struct {
 
 // ServiceStatusReport describes the operational state of a single platform component.
 type ServiceStatusReport struct {
-	Name       string        `json:"name"`
-	Status     string        `json:"status"` // "UP", "DEGRADED", "DOWN", "TIMEOUT", "UNKNOWN"
-	LatencyMs  int64         `json:"latency_ms"`
-	Latency    time.Duration `json:"-"`
-	HTTPStatus int           `json:"http_status,omitempty"`
-	Error      string        `json:"error,omitempty"`
+	Name       string         `json:"name"`
+	Status     string         `json:"status"` // "UP", "DEGRADED", "DOWN", "TIMEOUT", "UNKNOWN"
+	LatencyMs  int64          `json:"latency_ms"`
+	Latency    time.Duration  `json:"-"`
+	HTTPStatus int            `json:"http_status,omitempty"`
+	Error      string         `json:"error,omitempty"`
+	Details    map[string]any `json:"details,omitempty"`
 }
 
 // AdminHealthReport summarizes Admin service infrastructure components.
@@ -39,6 +41,7 @@ type AdminHealthReport struct {
 	Status   string                         `json:"status"` // "UP", "DEGRADED", "DOWN"
 	Postgres ServiceStatusReport            `json:"postgres"`
 	Kafka    ServiceStatusReport            `json:"kafka"`
+	Redis    *ServiceStatusReport           `json:"redis,omitempty"`
 	Outbox   *repository.OutboxBacklogStats `json:"outbox,omitempty"`
 	Saga     *repository.SagaQueueStats     `json:"saga,omitempty"`
 }
@@ -62,6 +65,7 @@ type DBPinger interface {
 // Workers cannot be restarted after Stop.
 type HealthWorker struct {
 	dbPool       DBPinger
+	redisCli     *redis.Client
 	authCli      *client.AuthClient
 	walletCli    *client.WalletClient
 	outboxRepo   repository.OutboxRepository
@@ -118,6 +122,11 @@ func NewHealthWorker(
 // SetIncidentRepo configures the incident repository for autonomous incident tracking.
 func (w *HealthWorker) SetIncidentRepo(repo repository.IncidentRepository) {
 	w.incidentRepo = repo
+}
+
+// SetRedisClient attaches the Redis client so HealthWorker can probe Redis health and memory usage.
+func (w *HealthWorker) SetRedisClient(rc *redis.Client) {
+	w.redisCli = rc
 }
 
 // Start launches the background health probe ticker. It is idempotent.
@@ -257,6 +266,15 @@ func (w *HealthWorker) RunProbe(ctx context.Context) *SystemHealthResponse {
 		addAdminReport(metrics.ServiceKafka, probeKafka(ctx, w.cfg.KafkaBrokers))
 	}()
 
+	// 6. Redis Probe (when configured)
+	if w.redisCli != nil {
+		probeWg.Add(1)
+		go func() {
+			defer probeWg.Done()
+			addAdminReport("redis", w.probeRedis(ctx))
+		}()
+	}
+
 	probeWg.Wait()
 
 	// 6. Gather Operational Backlog Stats concurrently with dedicated 1-second budget
@@ -344,6 +362,15 @@ func (w *HealthWorker) RunProbe(ctx context.Context) *SystemHealthResponse {
 	}
 	metrics.SetSystemOverallStatus(overall)
 
+	var redisReport *ServiceStatusReport
+	if r, ok := adminComponents["redis"]; ok {
+		rcopy := r
+		redisReport = &rcopy
+		if r.Status != metrics.StatusUP {
+			adminStatus = "DEGRADED"
+		}
+	}
+
 	resp := &SystemHealthResponse{
 		OverallStatus: overall,
 		Timestamp:     runTime.Format("2006-01-02T15:04:05Z07:00"),
@@ -352,6 +379,7 @@ func (w *HealthWorker) RunProbe(ctx context.Context) *SystemHealthResponse {
 			Status:   adminStatus,
 			Postgres: adminComponents[metrics.ServicePostgres],
 			Kafka:    adminComponents[metrics.ServiceKafka],
+			Redis:    redisReport,
 			Outbox:   outboxStats,
 			Saga:     sagaStats,
 		},

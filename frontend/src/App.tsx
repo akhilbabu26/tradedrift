@@ -3,7 +3,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import { useAuthStore } from './store/authStore'
 import ProtectedRoute from './components/ProtectedRoute'
+import AdminRoute from './components/AdminRoute'
 import MainLayout from './components/layout/MainLayout'
+import AdminLayout from './components/layout/AdminLayout'
 import PageLoadingFallback from './components/common/PageLoadingFallback'
 
 // Public & Auth Pages (Deferred Chunks)
@@ -27,6 +29,14 @@ const AnalyticsPage = lazy(() => import('./pages/analytics/AnalyticsPage'))
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage'))
 const NotificationsPage = lazy(() => import('./pages/notifications/NotificationsPage'))
 const ProfilePage = lazy(() => import('./pages/profile/ProfilePage'))
+
+// Admin Control Plane Pages (Deferred Chunks)
+const AdminCommandCenterPage = lazy(() => import('./pages/admin/AdminCommandCenterPage'))
+const AdminSystemHealthPage = lazy(() => import('./pages/admin/AdminSystemHealthPage'))
+const AdminIncidentsPage = lazy(() => import('./pages/admin/AdminIncidentsPage'))
+const AdminMarketsPage = lazy(() => import('./pages/admin/AdminMarketsPage'))
+const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'))
+const AdminAuditPage = lazy(() => import('./pages/admin/AdminAuditPage'))
 
 export default function App() {
   const hydrate = useAuthStore((s) => s.hydrate)
@@ -132,6 +142,38 @@ export default function App() {
                   <ProfilePage />
                 </ProtectedRoute>
               }
+            />
+          </Route>
+
+          {/* Admin Control Plane — Protected by AdminRoute (backend also enforces role == admin) */}
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <AdminLayout />
+              </AdminRoute>
+            }
+          >
+            <Route index element={<AdminCommandCenterPage />} />
+            <Route
+              path="health"
+              element={<AdminSystemHealthPage />}
+            />
+            <Route
+              path="incidents"
+              element={<AdminIncidentsPage />}
+            />
+            <Route
+              path="markets"
+              element={<AdminMarketsPage />}
+            />
+            <Route
+              path="users"
+              element={<AdminUsersPage />}
+            />
+            <Route
+              path="audit"
+              element={<AdminAuditPage />}
             />
           </Route>
 

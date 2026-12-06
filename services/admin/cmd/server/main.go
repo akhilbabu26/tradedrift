@@ -12,6 +12,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	platformconfig "tradedrift/platform/config"
 	platformjwt "tradedrift/platform/jwt"
@@ -134,6 +135,7 @@ func main() {
 	}
 	healthWorker := service.NewHealthWorker(dbPool, authCli, walletCli, outboxRepo, sagaRepo, healthWorkerCfg, log, cfg.HealthInterval)
 	healthWorker.SetIncidentRepo(incidentRepo)
+	healthWorker.SetRedisClient(redisClient)
 	topologyEng.SetHealthWorker(healthWorker)
 	healthWorker.Start(ctx)
 
@@ -153,6 +155,23 @@ func main() {
 	incidentHdr := handler.NewIncidentHandler(incidentSvc, log)
 	analyticsHdr := handler.NewAnalyticsHandler(analyticsSvc, log)
 	topologyHdr := handler.NewTopologyHandler(topologyEng, log)
+
+	var authPool *pgxpool.Pool
+	if cfg.AuthPostgresDSN != "" {
+		pool, poolErr := platformpg.NewPool(ctx, cfg.AuthPostgresDSN, platformpg.PoolConfig{
+			MaxConns: 5,
+			MinConns: 1,
+		})
+		if poolErr != nil {
+			log.Warn("Admin Service: AUTH_POSTGRES_DSN pool unavailable; GET /api/v1/admin/users disabled", zap.Error(poolErr))
+		} else {
+			authPool = pool
+			defer authPool.Close()
+			adminHdr.SetAuthPool(authPool)
+		}
+	}
+	userHdr := handler.NewUserHandler(authPool, log)
+
 	jwtValidator := platformjwt.NewHMACValidator([]byte(cfg.JWTSecret))
 
 	router := handler.NewRouter(
@@ -163,6 +182,7 @@ func main() {
 		handler.WithIncidentHandler(incidentHdr),
 		handler.WithAnalyticsHandler(analyticsHdr),
 		handler.WithTopologyHandler(topologyHdr),
+		handler.WithUserHandler(userHdr),
 	)
 
 	srv := &http.Server{

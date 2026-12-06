@@ -26,8 +26,10 @@ var (
 	ErrSagaExhausted = platformerrors.WithCode(errors.New("saga task exhausted all retry attempts"), platformerrors.CodeInternal)
 
 	// Downstream
-	ErrAuthUnavailable   = platformerrors.WithCode(errors.New("auth service temporarily unavailable"), platformerrors.CodeUnavailable)
-	ErrWalletUnavailable = platformerrors.WithCode(errors.New("wallet service temporarily unavailable"), platformerrors.CodeUnavailable)
+	ErrAuthUnavailable    = platformerrors.WithCode(errors.New("auth service temporarily unavailable"), platformerrors.CodeUnavailable)
+	ErrWalletUnavailable  = platformerrors.WithCode(errors.New("wallet service temporarily unavailable"), platformerrors.CodeUnavailable)
+	ErrWalletNotFound     = platformerrors.WithCode(errors.New("wallet not found for user and asset"), platformerrors.CodeNotFound)
+	ErrWalletInvalidState = platformerrors.WithCode(errors.New("wallet operation rejected by wallet service"), platformerrors.CodeFailedPrecondition)
 
 	// Worker Leasing
 	ErrWorkerLeaseLost = platformerrors.WithCode(errors.New("worker lease lost or expired; operation aborted"), platformerrors.CodeFailedPrecondition)

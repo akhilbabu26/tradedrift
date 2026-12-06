@@ -27,6 +27,7 @@ import (
 	platformjwt "tradedrift/platform/jwt"
 	"tradedrift/platform/logger"
 
+	adminhandler  "tradedrift/services/gateway/internal/handler/admin"
 	authhandler   "tradedrift/services/gateway/internal/handler/auth"
 	markethandler "tradedrift/services/gateway/internal/handler/market"
 	notificationhandler "tradedrift/services/gateway/internal/handler/notification"
@@ -116,6 +117,25 @@ func main() {
 	if err != nil {
 		appLogger.Fatal("Failed to parse TOPUP_ADDR", zap.String("addr", topupAddr), zap.Error(err))
 	}
+
+	adminAddr := config.GetEnv("ADMIN_ADDR", "http://127.0.0.1:8085")
+	if !strings.HasPrefix(adminAddr, "http://") && !strings.HasPrefix(adminAddr, "https://") {
+		adminAddr = "http://" + adminAddr
+	}
+	adminURL, err := url.Parse(adminAddr)
+	if err != nil {
+		appLogger.Fatal("Failed to parse ADMIN_ADDR", zap.String("addr", adminAddr), zap.Error(err))
+	}
+
+	matchingHTTPAddr := config.GetEnv("MATCHING_ENGINE_HTTP_ADDR", "http://127.0.0.1:8082")
+	if !strings.HasPrefix(matchingHTTPAddr, "http://") && !strings.HasPrefix(matchingHTTPAddr, "https://") {
+		matchingHTTPAddr = "http://" + matchingHTTPAddr
+	}
+	matchingHTTPURL, err := url.Parse(matchingHTTPAddr)
+	if err != nil {
+		appLogger.Fatal("Failed to parse MATCHING_ENGINE_HTTP_ADDR", zap.String("addr", matchingHTTPAddr), zap.Error(err))
+	}
+	reconSecret := config.GetEnv("RECONCILIATION_ADMIN_SECRET", "")
 	allowedOrigins := []string{
 		config.GetEnv("CORS_ORIGIN", "http://localhost:5173"),
 	}
@@ -180,6 +200,7 @@ func main() {
 	portfolioH := portfoliohandler.NewHandler(portfoliov1.NewPortfolioServiceClient(portfolioConn))
 	notificationH := notificationhandler.NewHandler(notificationv1.NewNotificationServiceClient(notificationConn))
 	topupH := topuphandler.NewHandler(topupURL, appLogger)
+	adminH := adminhandler.NewHandler(adminURL, matchingHTTPURL, reconSecret, appLogger)
 
 	// 5. Redis and WebSocket Subsystem Setup
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -349,6 +370,10 @@ func main() {
 	mux.Handle("POST /api/v1/notifications/{id}/read",   protected(http.HandlerFunc(notificationH.MarkAsRead)))
 	mux.Handle("POST /api/v1/notifications/read-all",    protected(http.HandlerFunc(notificationH.MarkAllAsRead)))
 	mux.Handle("GET /api/v1/notifications/unread-count", protected(http.HandlerFunc(notificationH.GetUnreadCount)))
+
+	// Admin — protected (JWT validated + role == "admin" enforced)
+	mux.Handle("POST /api/v1/admin/markets/{id}/approve-reconciliation", protected(http.HandlerFunc(adminH.ApproveReconciliation)))
+	mux.Handle("/api/v1/admin/", protected(http.HandlerFunc(adminH.Proxy)))
 
 	// 7. HTTP Server
 	srv := &http.Server{

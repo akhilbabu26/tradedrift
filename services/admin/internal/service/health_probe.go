@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/segmentio/kafka-go"
 	"google.golang.org/grpc/codes"
 	statusRpc "google.golang.org/grpc/status"
@@ -160,12 +161,23 @@ func (w *HealthWorker) probePostgres(ctx context.Context, addReport func(string,
 		errStr = err.Error()
 	}
 	elapsed := time.Since(start)
+	var details map[string]any
+	if sp, ok := w.dbPool.(interface{ Stat() *pgxpool.Stat }); ok {
+		if st := sp.Stat(); st != nil {
+			details = map[string]any{
+				"active_conns": st.AcquiredConns(),
+				"total_conns":  st.TotalConns(),
+				"max_conns":    st.MaxConns(),
+			}
+		}
+	}
 	addReport(metrics.ServicePostgres, ServiceStatusReport{
 		Name:      metrics.ServicePostgres,
 		Status:    status,
 		Latency:   elapsed,
 		LatencyMs: elapsed.Milliseconds(),
 		Error:     errStr,
+		Details:   details,
 	})
 }
 
@@ -175,6 +187,7 @@ func probeKafka(ctx context.Context, brokers []string) ServiceStatusReport {
 	start := time.Now()
 	status := "DOWN"
 	var errStr string
+	var details map[string]any
 
 	if len(brokers) > 0 {
 		for _, broker := range brokers {
@@ -182,9 +195,18 @@ func probeKafka(ctx context.Context, brokers []string) ServiceStatusReport {
 			conn, err := kafka.DialContext(brokerCtx, "tcp", broker)
 			brokerCancel()
 			if err == nil {
+				clusterBrokers, bErr := conn.Brokers()
 				_ = conn.Close()
 				status = "UP"
 				errStr = ""
+				brokersOnline := len(brokers)
+				if bErr == nil && len(clusterBrokers) > 0 {
+					brokersOnline = len(clusterBrokers)
+				}
+				details = map[string]any{
+					"brokers_online":     brokersOnline,
+					"configured_brokers": len(brokers),
+				}
 				break
 			}
 			if errors.Is(ctx.Err(), context.DeadlineExceeded) || errors.Is(brokerCtx.Err(), context.DeadlineExceeded) || errors.Is(err, context.DeadlineExceeded) {
@@ -206,6 +228,46 @@ func probeKafka(ctx context.Context, brokers []string) ServiceStatusReport {
 		Latency:   elapsed,
 		LatencyMs: elapsed.Milliseconds(),
 		Error:     errStr,
+		Details:   details,
+	}
+}
+
+func (w *HealthWorker) probeRedis(ctx context.Context) ServiceStatusReport {
+	start := time.Now()
+	status := "UP"
+	var errStr string
+	var details map[string]any
+
+	if err := w.redisCli.Ping(ctx).Err(); err != nil {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) || errors.Is(err, context.DeadlineExceeded) {
+			status = metrics.StatusTimeout
+		} else {
+			status = metrics.StatusDown
+		}
+		errStr = err.Error()
+	} else if info, infoErr := w.redisCli.Info(ctx, "memory").Result(); infoErr == nil {
+		memDetails := make(map[string]any)
+		for _, line := range strings.Split(info, "\n") {
+			line = strings.TrimSpace(line)
+			if strings.HasPrefix(line, "used_memory_human:") {
+				memDetails["used_memory_human"] = strings.TrimPrefix(line, "used_memory_human:")
+			} else if strings.HasPrefix(line, "maxmemory_human:") {
+				memDetails["maxmemory_human"] = strings.TrimPrefix(line, "maxmemory_human:")
+			}
+		}
+		if len(memDetails) > 0 {
+			details = memDetails
+		}
+	}
+
+	elapsed := time.Since(start)
+	return ServiceStatusReport{
+		Name:      "redis",
+		Status:    status,
+		Latency:   elapsed,
+		LatencyMs: elapsed.Milliseconds(),
+		Error:     errStr,
+		Details:   details,
 	}
 }
 

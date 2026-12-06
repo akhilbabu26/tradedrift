@@ -16,6 +16,7 @@ type routerOptions struct {
 	incidentHandler  *IncidentHandler
 	analyticsHandler *AnalyticsHandler
 	topologyHandler  *TopologyHandler
+	userHandler      *UserHandler
 }
 
 // WithIncidentHandler injects the IncidentHandler.
@@ -36,6 +37,13 @@ func WithAnalyticsHandler(h *AnalyticsHandler) RouterOption {
 func WithTopologyHandler(h *TopologyHandler) RouterOption {
 	return func(o *routerOptions) {
 		o.topologyHandler = h
+	}
+}
+
+// WithUserHandler injects the UserHandler.
+func WithUserHandler(h *UserHandler) RouterOption {
+	return func(o *routerOptions) {
+		o.userHandler = h
 	}
 }
 
@@ -63,6 +71,7 @@ func NewRouter(
 
 	// ─── 2. System Diagnostic Health (Authenticated) ─────────────────────────────
 	mux.HandleFunc("GET /api/v1/admin/system/health", adminAuth(healthHandler.HandleSystemHealth))
+	mux.HandleFunc("GET /api/v1/admin/operations", adminAuth(adminHandler.HandleListOperations))
 
 	// ─── 3. User Management ──────────────────────────────────────────────────────
 	mux.HandleFunc("POST /api/v1/admin/users/{user_id}/suspend",
@@ -103,6 +112,11 @@ func NewRouter(
 	// ─── 8. Phase 3: Service Dependency Topology ─────────────────────────────────
 	if options.topologyHandler != nil {
 		mux.HandleFunc("GET /api/v1/admin/topology", adminAuth(options.topologyHandler.HandleGetTopology))
+	}
+
+	// ─── 9. User Directory (Read-Only) ───────────────────────────────────────────
+	if options.userHandler != nil {
+		mux.HandleFunc("GET /api/v1/admin/users", adminAuth(options.userHandler.HandleListUsers))
 	}
 
 	// Wrap entire router with metrics and structured logging middleware

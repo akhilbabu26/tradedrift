@@ -305,7 +305,7 @@ func (h *Handler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	setSessionCookies(w, res.AccessToken, res.RefreshToken)
-	u := userDTO(res.User)
+	u := userDTO(res.User, res.AccessToken)
 	response.WriteJSON(w, http.StatusOK, GoogleLoginResponseDTO{
 		Status:                "SUCCESS",
 		User:                  &u,
@@ -337,7 +337,7 @@ func (h *Handler) LinkGoogleAccount(w http.ResponseWriter, r *http.Request) {
 	}
 
 	setSessionCookies(w, res.AccessToken, res.RefreshToken)
-	u := userDTO(res.User)
+	u := userDTO(res.User, res.AccessToken)
 	response.WriteJSON(w, http.StatusOK, AuthResponseDTO{
 		User:                  u,
 		AccessToken:           res.AccessToken,

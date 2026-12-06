@@ -113,6 +113,12 @@ func (m *mockUserRepo) GetByIdentifier(ctx context.Context, identifier string) (
 }
 
 func (m *mockUserRepo) VerifyEmail(ctx context.Context, email string, verifiedAt time.Time, outboxEventID string, outboxPayload []byte) error {
+	for _, u := range m.users {
+		if strings.EqualFold(u.Email, email) {
+			u.Status = "VERIFIED"
+			u.EmailVerifiedAt = &verifiedAt
+		}
+	}
 	return nil
 }
 
@@ -150,6 +156,13 @@ func (m *mockUserRepo) UpdatePassword(ctx context.Context, id string, passwordHa
 func (m *mockUserRepo) UpdateStatus(ctx context.Context, id string, status string) error {
 	if u, ok := m.users[id]; ok {
 		u.Status = status
+	}
+	return nil
+}
+
+func (m *mockUserRepo) SetRole(ctx context.Context, id string, role string) error {
+	if u, ok := m.users[id]; ok {
+		u.Role = role
 	}
 	return nil
 }

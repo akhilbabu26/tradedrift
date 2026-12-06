@@ -203,6 +203,22 @@ func (r *UserRepository) UpdateStatus(ctx context.Context, id string, status str
 	return nil
 }
 
+func (r *UserRepository) SetRole(ctx context.Context, id string, role string) error {
+	query := `
+		UPDATE users
+		SET role = $1, updated_at = NOW()
+		WHERE id = $2
+	`
+	res, err := r.db.Exec(ctx, query, role, id)
+	if err != nil {
+		return fmt.Errorf("failed to update user role: %w", err)
+	}
+	if res.RowsAffected() == 0 {
+		return fmt.Errorf("user not found")
+	}
+	return nil
+}
+
 func (r *UserRepository) ListSuspendedUserIDs(ctx context.Context, limit, offset int) ([]string, int, error) {
 	if limit <= 0 {
 		limit = 1000

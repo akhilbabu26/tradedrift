@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { toDecimal } from '../../utils/decimal'
 import { formatUSDT } from '../../utils/formatters'
 import type { AssetAllocationItem } from '../../types/portfolio'
@@ -13,18 +14,7 @@ interface Props {
  * All text uses TradeDrift light tokens. No dark inherited classes.
  */
 export default function AssetAllocation({ allocation, totalValue }: Props) {
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (e.deltaY !== 0 && e.currentTarget.scrollWidth > e.currentTarget.clientWidth) {
-      const { scrollLeft, scrollWidth, clientWidth } = e.currentTarget
-      const maxScroll = scrollWidth - clientWidth
-      const canScrollRight = e.deltaY > 0 && Math.ceil(scrollLeft) < maxScroll
-      const canScrollLeft = e.deltaY < 0 && scrollLeft > 0
-
-      if (canScrollRight || canScrollLeft || e.shiftKey) {
-        e.currentTarget.scrollLeft += e.deltaY
-      }
-    }
-  }
+  const [displayMode, setDisplayMode] = useState<'pct' | 'usdt'>('pct')
 
   // Compute crypto vs cash exposure percentages
   const cryptoPct = allocation
@@ -77,18 +67,40 @@ export default function AssetAllocation({ allocation, totalValue }: Props) {
                 Cash: {cashPct.toFixed(0)}%
               </span>
             )}
+            <div className="inline-flex items-center rounded-md bg-[#0a0b0e] border border-[#1e2530] p-0.5" role="group" aria-label="Allocation value display">
+              <button
+                type="button"
+                onClick={() => setDisplayMode('pct')}
+                className={`px-2 py-0.5 text-[11px] font-semibold rounded transition-colors cursor-pointer ${
+                  displayMode === 'pct'
+                    ? 'bg-[#1e2530] text-[#f5f7fa]'
+                    : 'text-[#64748b] hover:text-[#cbd5e1]'
+                }`}
+              >
+                %
+              </button>
+              <button
+                type="button"
+                onClick={() => setDisplayMode('usdt')}
+                className={`px-2 py-0.5 text-[11px] font-semibold rounded transition-colors cursor-pointer ${
+                  displayMode === 'usdt'
+                    ? 'bg-[#1e2530] text-[#f5f7fa]'
+                    : 'text-[#64748b] hover:text-[#cbd5e1]'
+                }`}
+              >
+                USDT
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Body — donut left, breakdown right with horizontal scrolling */}
+      {/* Body — donut left, breakdown right */}
       <div
-        onWheel={handleWheel}
-        className="flex flex-row items-center gap-5 p-4 flex-1 min-w-0 w-full overflow-x-auto trade-scrollbar-x"
-        tabIndex={0}
+        className="flex flex-col sm:flex-row items-center gap-4 p-4 flex-1 min-w-0 w-full"
         aria-label="Asset allocation chart and breakdown"
       >
-        <div className="flex items-center gap-5 min-w-[440px] flex-shrink-0 w-full">
+        <div className="flex flex-col sm:flex-row items-center gap-4 w-full min-w-0">
           {/* Donut chart */}
           {allocation.length > 0 ? (
             <div className="relative flex-shrink-0" style={{ width: SIZE, height: SIZE }}>
@@ -139,17 +151,30 @@ export default function AssetAllocation({ allocation, totalValue }: Props) {
           )}
 
           {/* Breakdown list */}
-          <div className="flex-1 flex flex-col gap-3 min-w-[220px] w-full">
+          <div className="flex-1 flex flex-col gap-3 min-w-0 w-full">
             {allocation.map((item) => (
-              <div key={item.asset} className="flex items-center gap-3">
-                <span
-                  className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                  style={{ backgroundColor: item.hexColor }}
-                />
-                <span className="text-xs font-semibold text-[#f5f7fa] w-10 flex-shrink-0 whitespace-nowrap">
-                  {item.asset}
-                </span>
-                <div className="flex-1 min-w-[36px] h-1 bg-[#1e2530] rounded-full overflow-hidden">
+              <div key={item.asset} className="flex flex-col gap-1.5 min-w-0">
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                      style={{ backgroundColor: item.hexColor }}
+                    />
+                    <span className="text-xs font-semibold text-[#f5f7fa] whitespace-nowrap">
+                      {item.asset}
+                    </span>
+                  </div>
+                  {displayMode === 'pct' ? (
+                    <span className="text-xs text-[#94a3b8] font-mono whitespace-nowrap">
+                      {parseFloat(item.percentage).toFixed(1)}%
+                    </span>
+                  ) : (
+                    <span className="text-xs text-[#cbd5e1] font-mono font-medium whitespace-nowrap">
+                      {formatUSDT(item.valueUSDT)}
+                    </span>
+                  )}
+                </div>
+                <div className="w-full h-1.5 bg-[#1e2530] rounded-full overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all duration-300"
                     style={{
@@ -158,12 +183,6 @@ export default function AssetAllocation({ allocation, totalValue }: Props) {
                     }}
                   />
                 </div>
-                <span className="text-xs text-[#94a3b8] w-12 text-right flex-shrink-0 font-mono whitespace-nowrap">
-                  {parseFloat(item.percentage).toFixed(1)}%
-                </span>
-                <span className="text-xs text-[#cbd5e1] text-right flex-shrink-0 w-24 font-mono font-medium whitespace-nowrap">
-                  {formatUSDT(item.valueUSDT)}
-                </span>
               </div>
             ))}
             {allocation.length === 0 && (

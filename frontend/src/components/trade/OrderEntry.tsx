@@ -39,6 +39,8 @@ function OrderEntry({
 }: OrderEntryProps) {
   const [side,      setSide]      = useState<OrderSide>(initialSide || 'BUY')
   const [orderType, setOrderType] = useState<OrderType>('LIMIT')
+  const [hoveredType, setHoveredType] = useState<OrderType | null>(null)
+  const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 })
 
   // Sync side if external quick-action sets it
   useEffect(() => {
@@ -89,19 +91,26 @@ function OrderEntry({
       </div>
 
       {/* ── Limit / Market tab ────────────────────────────────────────────── */}
-      <div className="flex items-center gap-0.5 px-3 py-2 border-b border-[#1e2530] flex-shrink-0" role="tablist" aria-label="Order type">
+      <div className="grid grid-cols-2 gap-1.5 px-3 py-2 border-b border-[#1e2530] flex-shrink-0" role="tablist" aria-label="Order type">
         {ORDER_TYPES.map(({ key, label }) => {
           const active = orderType === key
           return (
             <button
               key={key}
+              type="button"
               role="tab"
               aria-selected={active}
               onClick={() => setOrderType(key)}
-              className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
+              onMouseEnter={(e) => {
+                setHoveredType(key)
+                setCursorPos({ x: e.clientX, y: e.clientY })
+              }}
+              onMouseMove={(e) => setCursorPos({ x: e.clientX, y: e.clientY })}
+              onMouseLeave={() => setHoveredType(null)}
+              className={`w-full py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#0a0b0e] text-[#f5f7fa] border border-[#1e2530]'
-                  : 'text-slate-500 hover:text-[#f5f7fa]'
+                  ? 'bg-[#0a0b0e] text-[#f5f7fa] border border-[#2a3342] shadow-sm'
+                  : 'text-slate-400 hover:text-[#f5f7fa] hover:bg-[#14171c] border border-transparent'
               }`}
             >
               {label}
@@ -109,6 +118,26 @@ function OrderEntry({
           )
         })}
       </div>
+
+      {hoveredType && (
+        <div
+          role="tooltip"
+          style={{
+            left: typeof window !== 'undefined' ? Math.min(cursorPos.x + 12, window.innerWidth - 260) : cursorPos.x + 12,
+            top: cursorPos.y + 16,
+          }}
+          className="fixed z-50 pointer-events-none w-60 rounded-lg bg-[#181A1E] border border-[#2C3038] px-3 py-2 text-[11px] leading-relaxed text-[#E4E7EC] shadow-xl"
+        >
+          <p className="font-semibold text-[#10b981] mb-0.5">
+            {hoveredType === 'LIMIT' ? 'Limit Order' : 'Market Order'}
+          </p>
+          <p className="text-[#A7ADB5]">
+            {hoveredType === 'LIMIT'
+              ? 'Set your own price. Executes only when the market reaches your limit price.'
+              : 'Executes immediately at the best available current market price.'}
+          </p>
+        </div>
+      )}
 
       {/* ── Order Form — scrolls internally when content overflows ─────────── */}
       <div className="flex-1 min-h-0 overflow-y-auto">

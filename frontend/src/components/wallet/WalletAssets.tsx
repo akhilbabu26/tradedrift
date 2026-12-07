@@ -79,7 +79,7 @@ export default function WalletAssets({ assets, loading = false, onTopUpClick }: 
       </div>
 
       {/* ── Table ──────────────────────────────────────────────────────────── */}
-      <div className="overflow-x-auto flex-1 flex flex-col">
+      <div className="overflow-x-auto flex-1 flex flex-col min-h-[320px]">
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-[#202225] text-[#777E87] uppercase tracking-wider text-[11px] font-semibold bg-[#111316]/40">
@@ -119,8 +119,12 @@ export default function WalletAssets({ assets, loading = false, onTopUpClick }: 
             ) : filteredAssets.length === 0 ? (
               // Empty State
               <tr>
-                <td colSpan={6} className="py-8 text-center text-[#777E87]">
-                  {search ? `No assets matching "${search}"` : 'No assets found'}
+                <td colSpan={6} className="py-16 text-center text-[#777E87]">
+                  {search
+                    ? `No assets matching "${search}"`
+                    : hideZero
+                    ? 'No non-zero balances found'
+                    : 'No assets found'}
                 </td>
               </tr>
             ) : (

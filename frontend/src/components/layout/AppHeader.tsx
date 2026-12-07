@@ -193,7 +193,7 @@ function AppHeader({ onOpenMobile, variant = 'user' }: AppHeaderProps) {
   }
 
   return (
-    <header className="relative h-14 bg-[#08090B] border-b border-[#292C30] flex items-center justify-between px-2.5 sm:px-4 lg:px-5 flex-shrink-0 z-20 select-none w-full">
+    <header className="sticky top-0 h-14 bg-[#08090B] border-b border-[#292C30] flex items-center justify-between mx-2 sm:mx-8 lg:mx-10 px-2 sm:px-4 lg:px-5 flex-shrink-0 z-50 select-none">
       {/* ── Left Area: Mobile Drawer Toggle & Left-Positioned Search Bar ────── */}
       <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 mr-2">
         {/* Mobile menu trigger */}
@@ -201,7 +201,7 @@ function AppHeader({ onOpenMobile, variant = 'user' }: AppHeaderProps) {
           type="button"
           onClick={onOpenMobile}
           aria-label="Open navigation menu"
-          className="lg:hidden min-w-[36px] min-h-[36px] p-2 rounded-lg bg-[#151719] border border-[#292C30] text-[#777E87] hover:text-white transition-colors cursor-pointer flex items-center justify-center flex-shrink-0"
+          className="lg:hidden min-w-[40px] min-h-[40px] p-2 rounded-lg bg-[#151719] border border-[#292C30] text-[#777E87] hover:text-white transition-colors cursor-pointer flex items-center justify-center flex-shrink-0"
         >
           <Menu size={16} />
         </button>
@@ -210,7 +210,7 @@ function AppHeader({ onOpenMobile, variant = 'user' }: AppHeaderProps) {
         <div className="lg:hidden flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           <Link to={isAdmin ? '/admin' : '/dashboard'} className="flex items-center gap-1.5 sm:gap-2">
             <TradeDriftSymbol size={22} />
-            <span className="text-sm sm:text-base font-bold text-white tracking-tight hidden min-[360px]:inline">
+            <span className="text-sm sm:text-base font-bold text-white tracking-tight hidden sm:inline">
               TradeDrift
             </span>
           </Link>
@@ -327,7 +327,7 @@ function AppHeader({ onOpenMobile, variant = 'user' }: AppHeaderProps) {
       </div>
 
       {/* ── Right Area: LIVE Status & Notifications ───────────────────────── */}
-      <div className="flex items-center gap-2.5 sm:gap-3 flex-shrink-0 ml-4">
+      <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0 ml-2 sm:ml-4">
         {/* ── Guest Mode Indicator ────────────────────────────────────────── */}
         {!isAuthenticated && (
           <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#10b981]/10 border border-[#10b981]/25 flex-shrink-0">
@@ -342,7 +342,7 @@ function AppHeader({ onOpenMobile, variant = 'user' }: AppHeaderProps) {
         )}
 
         {/* ── LIVE Status ─────────────────────────────────────────────────── */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#151719] border border-[#292C30] shadow-[0_2px_4px_rgba(0,0,0,0.3)] flex-shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 rounded-xl bg-[#151719] border border-[#292C30] shadow-[0_2px_4px_rgba(0,0,0,0.3)] flex-shrink-0">
           <StatusIndicator
             status={wsStatus === 'connected' ? 'live' : wsStatus === 'connecting' ? 'connecting' : 'offline'}
             showPing={wsStatus === 'connected'}
@@ -371,7 +371,7 @@ function AppHeader({ onOpenMobile, variant = 'user' }: AppHeaderProps) {
           onMouseEnter={() => prefetchRoute(isAdmin ? '/admin/incidents' : '/notifications')}
           onFocus={() => prefetchRoute(isAdmin ? '/admin/incidents' : '/notifications')}
           aria-label="Notifications"
-          className="relative p-2 rounded-xl bg-[#151719] border border-[#292C30] text-[#A7ADB5] hover:text-[#F2F3F5] hover:border-[#777E87]/60 shadow-[0_2px_4px_rgba(0,0,0,0.3)] transition-colors flex-shrink-0 cursor-pointer"
+          className="relative min-w-[40px] min-h-[40px] p-2 rounded-xl bg-[#151719] border border-[#292C30] text-[#A7ADB5] hover:text-[#F2F3F5] hover:border-[#777E87]/60 shadow-[0_2px_4px_rgba(0,0,0,0.3)] transition-colors flex items-center justify-center flex-shrink-0 cursor-pointer"
         >
           <Bell size={15} />
           {unreadCount > 0 && (

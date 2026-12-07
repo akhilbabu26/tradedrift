@@ -20,7 +20,7 @@ export default function ProfilePage() {
 
   return (
     <div className="flex-1 overflow-y-auto bg-[#0a0b0e] text-[#f5f7fa]">
-      <div className="max-w-[1200px] mx-auto px-4 lg:px-6 py-5 flex flex-col gap-5">
+      <div className="w-full px-2 py-5 flex flex-col gap-5">
         {/* Page Header */}
         <ProfileHeader />
 
@@ -28,16 +28,17 @@ export default function ProfilePage() {
         <ProfileHeroCard />
 
         {/* 2-Column Balanced Trading & Preferences Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-          {/* Left Column: Trading Profile & Preferences */}
-          <div className="flex flex-col gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+          <div className="h-full [&>*]:h-full">
             <TradingProfileCard metrics={metrics} />
+          </div>
+          <div className="h-full [&>*]:h-full">
+            <AssetOverviewCard assets={assets} />
+          </div>
+          <div className="h-full [&>*]:h-full">
             <AccountPreferencesCard preferences={preferences} />
           </div>
-
-          {/* Right Column: Asset Overview & Security Shortcut */}
-          <div className="flex flex-col gap-5">
-            <AssetOverviewCard assets={assets} />
+          <div className="h-full [&>*]:h-full">
             <SecurityShortcutCard security={security} />
           </div>
         </div>

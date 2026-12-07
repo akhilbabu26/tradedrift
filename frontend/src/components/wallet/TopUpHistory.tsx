@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import type { TopUpHistoryItem } from '../../api/topup'
 import { RaisedSurface } from '../common/Surface'
@@ -7,6 +8,13 @@ interface TopUpHistoryProps {
 }
 
 export default function TopUpHistory({ history }: TopUpHistoryProps) {
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 6
+  const totalPages = Math.max(1, Math.ceil(history.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const start = (safePage - 1) * PAGE_SIZE
+  const pagedHistory = history.slice(start, start + PAGE_SIZE)
+
   return (
     <RaisedSurface variant="raised-subtle" noPadding className="overflow-hidden flex flex-col">
       {/* Header */}
@@ -44,7 +52,7 @@ export default function TopUpHistory({ history }: TopUpHistoryProps) {
                 </td>
               </tr>
             ) : (
-              history.map((item) => {
+              pagedHistory.map((item) => {
                 const isCredited = item.status === 'Credited'
                 const isCompleted = item.status === 'Completed'
                 const isFailed = item.status === 'Failed'
@@ -107,6 +115,35 @@ export default function TopUpHistory({ history }: TopUpHistoryProps) {
           </tbody>
         </table>
       </div>
+
+      {history.length > 0 && (
+        <div className="flex items-center justify-between px-4 sm:px-5 py-2.5 border-t border-[#202225] text-[11px] text-[#777E87]">
+          <span>
+            Showing {start + 1}–{Math.min(start + PAGE_SIZE, history.length)} of {history.length}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="px-2.5 py-1 rounded bg-[#14171c] border border-[#222831] text-slate-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            >
+              Previous
+            </button>
+            <span className="tabular-nums text-slate-300">
+              Page {safePage} of {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="px-2.5 py-1 rounded bg-[#14171c] border border-[#222831] text-slate-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
     </RaisedSurface>
   )
 }

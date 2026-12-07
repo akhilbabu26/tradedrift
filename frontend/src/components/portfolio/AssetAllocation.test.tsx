@@ -37,9 +37,9 @@ describe('AssetAllocation Component', () => {
     const html = renderToString(
       <AssetAllocation allocation={mockAllocation} totalValue="100000" />
     )
-    expect(html).toContain('trade-scrollbar-x')
-    expect(html).toContain('overflow-x-auto')
-    expect(html).toContain('min-w-[440px]')
+    expect(html).toContain('flex-col sm:flex-row')
+    expect(html).toContain('USDT')
+    expect(html).not.toContain('min-w-[440px]')
     expect(html).toContain('aria-label="Asset allocation chart and breakdown"')
     expect(html).toContain('BTC')
     expect(html).toContain('USDT')

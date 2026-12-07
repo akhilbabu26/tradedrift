@@ -36,7 +36,7 @@ export default function DashboardPage() {
 
   return (
     <div className="flex-1 overflow-y-auto min-h-0 bg-[#08090B] text-[#F2F3F5] flex flex-col justify-between">
-      <div className="max-w-[1600px] w-full mx-auto px-4 lg:px-6 py-5">
+      <div className="w-full px-2 py-5">
 
       {/* Welcome + Status Header */}
       <DashboardHeader />

@@ -100,7 +100,7 @@ export default function TradePage() {
 
   // Market Isolation Invariant: validate market ownership before resolving lastPrice
   const isTickerMatching = ticker?.market_id === selectedMarketId
-  const isBookMatching   = orderBook.marketId === selectedMarketId && orderBook.lastPrice !== '0.00' && orderBook.lastPrice !== ''
+  const isBookMatching = orderBook.marketId === selectedMarketId && orderBook.lastPrice !== '0.00' && orderBook.lastPrice !== ''
   const lastPrice = (isTickerMatching ? ticker?.last_price : null)
     ?? (isBookMatching ? orderBook.lastPrice : null)
     ?? ''
@@ -155,7 +155,7 @@ export default function TradePage() {
             role="tab"
             aria-selected={mobileTab === 'chart'}
             onClick={() => setMobileTab('chart')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap ${
               mobileTab === 'chart'
                 ? 'bg-[#151719] text-[#10b981] shadow-sm border border-[#10b981]/30'
                 : 'text-slate-400 hover:text-white'
@@ -169,7 +169,7 @@ export default function TradePage() {
             role="tab"
             aria-selected={mobileTab === 'orderbook'}
             onClick={() => setMobileTab('orderbook')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap ${
               mobileTab === 'orderbook'
                 ? 'bg-[#151719] text-[#10b981] shadow-sm border border-[#10b981]/30'
                 : 'text-slate-400 hover:text-white'
@@ -183,7 +183,7 @@ export default function TradePage() {
             role="tab"
             aria-selected={mobileTab === 'trade'}
             onClick={() => setMobileTab('trade')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap ${
               mobileTab === 'trade'
                 ? 'bg-[#151719] text-[#10b981] shadow-sm border border-[#10b981]/30'
                 : 'text-slate-400 hover:text-white'
@@ -197,7 +197,7 @@ export default function TradePage() {
             role="tab"
             aria-selected={mobileTab === 'orders'}
             onClick={() => setMobileTab('orders')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+            className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap ${
               mobileTab === 'orders'
                 ? 'bg-[#151719] text-[#10b981] shadow-sm border border-[#10b981]/30'
                 : 'text-slate-400 hover:text-white'
@@ -205,11 +205,16 @@ export default function TradePage() {
           >
             <ClipboardList size={13} />
             <span>Orders</span>
-            {orders.length > 0 && (
-              <span className="w-4 h-4 rounded-full bg-[#10b981] text-[#08090b] text-[10px] font-bold flex items-center justify-center">
-                {orders.length}
-              </span>
-            )}
+            {(() => {
+              const openCount = orders.filter(
+                (o) => o.status === 'OPEN' || o.status === 'PARTIALLY_FILLED' || o.status === 'PENDING'
+              ).length
+              return openCount > 0 ? (
+                <span className="w-4 h-4 rounded-full bg-[#10b981] text-[#08090b] text-[10px] font-bold flex items-center justify-center">
+                  {openCount}
+                </span>
+              ) : null
+            })()}
           </button>
         </div>
       </div>
@@ -220,12 +225,11 @@ export default function TradePage() {
        * - On desktop (>= lg / >= 1024px): 3-column classic trading terminal grid
        * - On mobile & tablet (< lg): controlled by mobileTab ('chart', 'orderbook', 'trade', 'orders')
        */}
-      <div className="flex-1 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_240px_265px] xl:grid-cols-[minmax(0,1fr)_275px_300px] min-h-0 lg:min-h-[460px] overflow-hidden">
+      <div className="flex-shrink-0 lg:flex-1 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_240px_265px] xl:grid-cols-[minmax(0,1fr)_275px_300px] min-h-0 lg:min-h-[460px] lg:overflow-hidden">
         {/* Panel 1: Candlestick Chart */}
         <div
-          className={`flex flex-col min-h-0 min-w-0 lg:border-r border-[#1e2530] lg:h-full ${
-            mobileTab === 'chart' ? 'flex-1 h-[420px] sm:h-[480px]' : 'hidden lg:flex'
-          }`}
+          className={`flex flex-col min-w-0 lg:border-r border-[#1e2530] lg:h-full ${mobileTab === 'chart' ? 'flex-1 min-h-[340px] sm:min-h-[420px] lg:min-h-0' : 'hidden lg:flex min-h-0'
+            }`}
         >
           <TradingChart
             marketId={selectedMarketId}
@@ -260,9 +264,8 @@ export default function TradePage() {
 
         {/* Panel 2: Order Book & Depth */}
         <div
-          className={`flex flex-col min-h-0 min-w-0 lg:border-r border-[#1e2530] lg:h-full ${
-            mobileTab === 'orderbook' ? 'flex-1 min-h-[420px]' : 'hidden lg:flex'
-          }`}
+          className={`flex flex-col min-h-0 min-w-0 lg:border-r border-[#1e2530] lg:h-full ${mobileTab === 'orderbook' ? 'flex-1 min-h-[420px]' : 'hidden lg:flex'
+            }`}
         >
           <OrderBook
             orderBook={orderBook}
@@ -295,9 +298,8 @@ export default function TradePage() {
 
         {/* Panel 3: Order Entry Form */}
         <div
-          className={`flex flex-col min-h-0 min-w-0 overflow-y-auto lg:h-full ${
-            mobileTab === 'trade' ? 'flex-1 min-h-[420px]' : 'hidden lg:flex'
-          }`}
+          className={`flex flex-col min-h-0 min-w-0 overflow-y-auto lg:h-full ${mobileTab === 'trade' ? 'flex-1 min-h-[420px]' : 'hidden lg:flex'
+            }`}
         >
           <OrderEntry
             market={selectedMarket}
@@ -318,9 +320,8 @@ export default function TradePage() {
       {/* On desktop: rendered across the bottom */}
       {/* On mobile: visible on orders tab, or below chart when scrolled */}
       <div
-        className={`flex-shrink-0 ${
-          mobileTab === 'orders' ? 'flex-1 min-h-[300px]' : mobileTab === 'chart' ? 'block' : 'hidden lg:block'
-        }`}
+        className={`flex-shrink-0 ${mobileTab === 'orders' ? 'flex-1 min-h-[300px]' : mobileTab === 'chart' ? 'block min-h-[260px]' : 'hidden lg:block'
+          }`}
       >
         <OpenOrdersPanel
           orders={orders}
@@ -336,8 +337,8 @@ export default function TradePage() {
         />
       </div>
 
-      {/* ── Desktop Footer ─────────────────────────────────────────────────── */}
-      <div className="hidden lg:block flex-shrink-0">
+      {/* ── Footer ─────────────────────────────────────────────────────────── */}
+      <div className="flex-shrink-0">
         <GlobalFooter compact />
       </div>
     </div>

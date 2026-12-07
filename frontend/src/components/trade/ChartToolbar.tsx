@@ -116,10 +116,11 @@ export default function ChartToolbar({
   }
 
   return (
-    <div
-      onWheel={handleWheel}
-      className="flex items-center gap-0 px-2 sm:px-2.5 min-h-[38px] h-[38px] border-b border-[#1e2530] bg-[#111318] flex-shrink-0 w-full min-w-0 overflow-x-auto trade-scrollbar-x select-none"
-    >
+    <div className="relative flex-shrink-0 w-full min-w-0">
+      <div
+        onWheel={handleWheel}
+        className="flex items-center gap-0 px-2 sm:px-2.5 min-h-[38px] h-[38px] border-b border-[#1e2530] bg-[#111318] w-full min-w-0 overflow-x-auto trade-scrollbar-x select-none pr-6 sm:pr-2.5"
+      >
       {/* Timeframe buttons */}
       <div className="flex items-center gap-0.5 mr-2 flex-shrink-0" role="group" aria-label="Chart timeframe">
         {TIMEFRAMES.map(({ key, label }) => {
@@ -307,6 +308,11 @@ export default function ChartToolbar({
       >
         <Maximize2 size={13} />
       </button>
+      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-[#111318] to-transparent sm:hidden"
+      />
     </div>
   )
 }

@@ -86,6 +86,9 @@ function OpenOrdersPanel({
 }: OpenOrdersPanelProps) {
   const [activeTab, setActiveTab] = useState<PanelTab>('open')
   const [hideOtherPairs, setHideOtherPairs] = useState(false)
+  const [historyPage, setHistoryPage] = useState(1)
+  const [fillsPage, setFillsPage] = useState(1)
+  const PAGE_SIZE = 6
   const [trades, setTrades] = useState<BackendTrade[]>([])
   const [tradesLoading, setTradesLoading] = useState(false)
   const storeAuth = useAuthStore((s) => s.isAuthenticated)
@@ -301,10 +304,10 @@ function OpenOrdersPanel({
   }, [userId, activeTab, loadTrades])
 
   return (
-    <div className="flex-shrink-0 border-t border-t-[rgba(255,255,255,0.09)] border-[#1e2530] bg-gradient-to-b from-[#181a1f] to-[#111318] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+    <div className="flex-shrink-0 min-h-[340px] flex flex-col border-t border-t-[rgba(255,255,255,0.09)] border-[#1e2530] bg-gradient-to-b from-[#181a1f] to-[#111318] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
       {/* Tab bar */}
-      <div className="flex items-center justify-between border-b border-[#1e2530] px-2.5 sm:px-3 overflow-x-auto trade-scrollbar-x gap-2 min-w-0">
-        <div className="flex items-center gap-0 flex-shrink-0" role="tablist" aria-label="Order panel tabs">
+      <div className="flex flex-wrap items-center justify-between border-b border-[#1e2530] px-2.5 sm:px-3 py-1 sm:py-0 gap-2 min-w-0">
+        <div className="flex items-center gap-0 min-w-0 overflow-x-auto trade-scrollbar-x" role="tablist" aria-label="Order panel tabs">
           {TABS.map(({ key, label }) => {
             const isActive = activeTab === key
             const count    = key === 'open' ? openCount : 0
@@ -332,7 +335,7 @@ function OpenOrdersPanel({
         </div>
 
         {/* Right side controls: Hide other pairs + Cancel All */}
-        <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0 ml-auto">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-4 flex-shrink-0 ml-auto">
           {/* Hide other pairs toggle — shown on Open Orders, Order History, and Fills tabs */}
           {activeTab !== 'balances' && (
             <label className="flex items-center gap-1.5 cursor-pointer select-none text-[10px] sm:text-[11px] text-slate-400 hover:text-slate-200 transition-colors whitespace-nowrap">
@@ -408,14 +411,99 @@ function OpenOrdersPanel({
                 exitingOrderIds={exitingOrderIds}
               />
             )}
-            {activeTab === 'history' && (
-              historyOrders.length > 0
-                ? <OrdersTable orders={historyOrders} cancellingId={null} onCancel={() => {}} />
-                : <PlaceholderTab label="No order history yet" />
-            )}
-            {activeTab === 'fills' && (
-              <FillsTab trades={displayedTrades} loading={tradesLoading} />
-            )}
+            {activeTab === 'history' && (() => {
+              if (historyOrders.length === 0) return <PlaceholderTab label="No order history yet" />
+              const totalPages = Math.max(1, Math.ceil(historyOrders.length / PAGE_SIZE))
+              const safePage = Math.min(historyPage, totalPages)
+              const start = (safePage - 1) * PAGE_SIZE
+              const pagedOrders = historyOrders.slice(start, start + PAGE_SIZE)
+              const emptyRows = Math.max(0, PAGE_SIZE - pagedOrders.length)
+              return (
+                <>
+                  <OrdersTable orders={pagedOrders} cancellingId={null} onCancel={() => {}} />
+                  {emptyRows > 0 && (
+                    <div aria-hidden="true" className="divide-y divide-[#1e2530]/40">
+                      {Array.from({ length: emptyRows }).map((_, idx) => (
+                        <div key={`empty-hist-${idx}`} className="h-9 px-4" />
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between px-4 py-2 border-t border-[#1e2530] text-[11px] text-slate-400">
+                    <span>
+                      Showing {start + 1}–{Math.min(start + PAGE_SIZE, historyOrders.length)} of {historyOrders.length}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={safePage <= 1}
+                        onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
+                        className="px-2.5 py-1 rounded bg-[#14171c] border border-[#222831] text-slate-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        Previous
+                      </button>
+                      <span className="tabular-nums text-slate-300">
+                        Page {safePage} of {totalPages}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={safePage >= totalPages}
+                        onClick={() => setHistoryPage((p) => Math.min(totalPages, p + 1))}
+                        className="px-2.5 py-1 rounded bg-[#14171c] border border-[#222831] text-slate-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )
+            })()}
+            {activeTab === 'fills' && (() => {
+              const totalPages = Math.max(1, Math.ceil(displayedTrades.length / PAGE_SIZE))
+              const safePage = Math.min(fillsPage, totalPages)
+              const start = (safePage - 1) * PAGE_SIZE
+              const pagedTrades = displayedTrades.slice(start, start + PAGE_SIZE)
+              const emptyRows = displayedTrades.length > 0 ? Math.max(0, PAGE_SIZE - pagedTrades.length) : 0
+              return (
+                <>
+                  <FillsTab trades={pagedTrades} loading={tradesLoading} />
+                  {emptyRows > 0 && (
+                    <div aria-hidden="true" className="divide-y divide-[#1e2530]/40">
+                      {Array.from({ length: emptyRows }).map((_, idx) => (
+                        <div key={`empty-fill-${idx}`} className="h-9 px-4" />
+                      ))}
+                    </div>
+                  )}
+                  {displayedTrades.length > 0 && (
+                    <div className="flex items-center justify-between px-4 py-2 border-t border-[#1e2530] text-[11px] text-slate-400">
+                      <span>
+                        Showing {start + 1}–{Math.min(start + PAGE_SIZE, displayedTrades.length)} of {displayedTrades.length}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={safePage <= 1}
+                          onClick={() => setFillsPage((p) => Math.max(1, p - 1))}
+                          className="px-2.5 py-1 rounded bg-[#14171c] border border-[#222831] text-slate-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          Previous
+                        </button>
+                        <span className="tabular-nums text-slate-300">
+                          Page {safePage} of {totalPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safePage >= totalPages}
+                          onClick={() => setFillsPage((p) => Math.min(totalPages, p + 1))}
+                          className="px-2.5 py-1 rounded bg-[#14171c] border border-[#222831] text-slate-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )
+            })()}
             {activeTab === 'balances' && (
               <BalancesTab balances={balances} />
             )}

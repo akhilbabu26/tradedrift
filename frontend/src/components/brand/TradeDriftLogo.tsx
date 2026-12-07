@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 export interface TradeDriftSymbolProps {
   size?: number | string
   className?: string
@@ -20,6 +22,7 @@ export function TradeDriftSymbol({
   ariaLabel = 'TradeDrift Logo',
   ariaHidden = true,
 }: TradeDriftSymbolProps) {
+  const gradientId = `silver-td-monogram-${useId()}`
   return (
     <svg
       viewBox="0 0 100 100"
@@ -33,13 +36,13 @@ export function TradeDriftSymbol({
       role={ariaHidden ? undefined : 'img'}
     >
       <defs>
-        <linearGradient id="silver-td-monogram" x1="0" y1="0" x2="0.9" y2="1">
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0.9" y2="1">
           <stop offset="0" stopColor="#F4F5F6" />
           <stop offset="0.48" stopColor="#D9DADD" />
           <stop offset="1" stopColor="#AEB2B8" />
         </linearGradient>
       </defs>
-      <g fill="url(#silver-td-monogram)">
+      <g fill={`url(#${gradientId})`}>
         {/* T crossbar and stem */}
         <path d="M19 27.5 Q19 22.5 24 22.5 H69.5 Q75.5 22.5 80 28 L84 33 H46.5 V67 Q46.5 71 42.5 71 H38.5 V33 H24 Q19 33 19 28.5 Z" />
         {/* D bowl; transparent counter keeps mark crisp at all sizes */}

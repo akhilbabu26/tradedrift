@@ -38,7 +38,7 @@ export default function WalletPage() {
 
   return (
     <div className="flex-1 overflow-y-auto min-h-0 bg-[#08090B] text-[#F2F3F5] flex flex-col justify-between">
-      <div className="max-w-[1600px] w-full mx-auto px-4 lg:px-6 py-6 flex flex-col gap-6">
+      <div className="w-full px-2 py-6 flex flex-col gap-6">
         {/* Error banner when wallet balances cannot be loaded */}
         {error && (
           <div className="bg-[#090A0C] border border-red-500/30 rounded-xl px-4 py-3 flex items-center justify-between text-xs text-red-400 shadow-sm">

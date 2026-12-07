@@ -16,7 +16,7 @@ import GlobalFooter from '../../components/layout/GlobalFooter'
 export default function SettingsPage() {
   return (
     <div className="flex-1 overflow-y-auto bg-[#0a0b0e]">
-      <div className="max-w-[880px] mx-auto px-4 sm:px-6 py-7 sm:py-8">
+      <div className="w-full px-2 py-7 sm:py-8">
         <SettingsHeader />
         <ProfileAccountCard />
         <ConnectedAccountsCard />

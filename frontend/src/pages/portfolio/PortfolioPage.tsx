@@ -27,7 +27,7 @@ export default function PortfolioPage() {
 
   return (
     <div className="flex-1 overflow-y-auto min-h-0 bg-[#0a0b0e] text-[#f5f7fa] flex flex-col justify-between">
-      <div className="max-w-[1600px] w-full mx-auto px-4 lg:px-6 py-5 flex flex-col gap-4">
+      <div className="w-full px-2 py-5 flex flex-col gap-4">
 
         {isDemoData && (
           <div className="bg-[#111318] border border-amber-500/30 rounded-lg px-4 py-2 flex items-center gap-2 text-xs text-amber-400">

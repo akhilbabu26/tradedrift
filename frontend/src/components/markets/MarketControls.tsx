@@ -25,9 +25,9 @@ export default function MarketControls({
   quoteCurrency,
 }: MarketControlsProps) {
   return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-4">
+    <div className="flex flex-col md:flex-row md:items-center gap-3 mb-4">
       {/* Search */}
-      <div className="relative flex-1 min-w-0 max-w-sm">
+      <div className="relative w-full md:w-80 flex-shrink-0">
         <Search
           size={13}
           className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
@@ -43,8 +43,9 @@ export default function MarketControls({
         />
       </div>
 
-      {/* Filter tabs */}
-      <div className="flex items-center gap-1.5">
+      {/* Filter tabs + Quote Currency */}
+      <div className="flex items-center justify-between gap-2 flex-wrap w-full md:flex-1">
+        <div className="flex items-center gap-1.5">
         {/* Favorites */}
         <button
           type="button"
@@ -96,6 +97,7 @@ export default function MarketControls({
           {quoteCurrency}
           <ChevronDown size={11} className="text-slate-500" />
         </button>
+      </div>
       </div>
     </div>
   )

@@ -8,7 +8,7 @@ interface TradeFillsSectionProps {
   fills: TradeFillItem[]
 }
 
-const PAGE_SIZE = 10
+const PAGE_SIZE = 6
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
 
@@ -102,7 +102,7 @@ export default function TradeFillsSection({ fills }: TradeFillsSectionProps) {
       </div>
 
       {/* ── Table ──────────────────────────────────────────────────────────── */}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto min-h-[400px]">
         <table className="w-full text-left text-xs min-w-[960px]">
           <thead>
             <tr className="border-b border-[#1e2530]/80 text-slate-400 uppercase tracking-wider text-[11px] font-semibold">

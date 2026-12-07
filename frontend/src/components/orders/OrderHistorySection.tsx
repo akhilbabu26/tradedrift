@@ -1,19 +1,28 @@
 import { useState, useMemo, useEffect } from 'react'
 import { Copy, Check, ChevronLeft, ChevronRight } from 'lucide-react'
-import type { OrderHistoryItem, OrderFilterState } from '../../types/orders'
+import type { OrderHistoryItem, OpenOrderItem, OrderFilterState } from '../../types/orders'
 import OrderFilters from './OrderFilters'
 import toast from 'react-hot-toast'
 import { RaisedSurface } from '../common/Surface'
 
 interface OrderHistorySectionProps {
   history: OrderHistoryItem[]
+  openOrders?: OpenOrderItem[]
+  cancellingId?: string | null
+  onCancel?: (orderId: string) => void
 }
 
-const PAGE_SIZE = 10
+const PAGE_SIZE = 6
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
 
-export default function OrderHistorySection({ history }: OrderHistorySectionProps) {
+export default function OrderHistorySection({
+  history,
+  openOrders = [],
+  cancellingId = null,
+  onCancel,
+}: OrderHistorySectionProps) {
+  const [viewMode, setViewMode] = useState<'history' | 'open'>('history')
   const [filters, setFilters] = useState<OrderFilterState>({
     market: 'All Markets',
     side: 'All Sides',
@@ -107,9 +116,33 @@ export default function OrderHistorySection({ history }: OrderHistorySectionProp
     >
       {/* ── Section Header + Filters ───────────────────────────────────────── */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#1e2530] pb-4">
-        <h2 className="text-base font-bold text-[#f5f7fa]" style={{ color: '#f5f7fa' }}>
-          Order History
-        </h2>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setViewMode('history')}
+            className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              viewMode === 'history'
+                ? 'bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30'
+                : 'text-[#94a3b8] hover:text-[#f5f7fa] border border-transparent'
+            }`}
+          >
+            Order History
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('open')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold transition-colors cursor-pointer ${
+              viewMode === 'open'
+                ? 'bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30'
+                : 'text-[#94a3b8] hover:text-[#f5f7fa] border border-transparent'
+            }`}
+          >
+            Open Orders
+            <span className="px-1.5 py-0.5 text-[11px] rounded-full bg-[#1e2530] text-[#cbd5e1] font-mono">
+              {openOrders.length}
+            </span>
+          </button>
+        </div>
 
         <OrderFilters
           filters={filters}
@@ -120,7 +153,64 @@ export default function OrderHistorySection({ history }: OrderHistorySectionProp
       </div>
 
       {/* ── Table ──────────────────────────────────────────────────────────── */}
-      <div className="overflow-x-auto">
+      {viewMode === 'open' ? (
+        <div className="overflow-x-auto min-h-[400px]">
+          {openOrders.length === 0 ? (
+            <div className="min-h-[340px] flex flex-col items-center justify-center text-center">
+              <p className="text-sm text-slate-400">No open orders</p>
+              <p className="text-xs text-slate-500 mt-1">Your open orders will appear here</p>
+            </div>
+          ) : (
+            <table className="w-full text-left text-xs min-w-[960px]">
+              <thead>
+                <tr className="border-b border-[#1e2530]/80 text-slate-400 uppercase tracking-wider text-[11px] font-semibold">
+                  <th className="py-2.5 px-3">Time</th>
+                  <th className="py-2.5 px-3">Pair</th>
+                  <th className="py-2.5 px-3">Type</th>
+                  <th className="py-2.5 px-3">Side</th>
+                  <th className="py-2.5 px-3 text-right">Price (USDT)</th>
+                  <th className="py-2.5 px-3 text-right">Amount</th>
+                  <th className="py-2.5 px-3 text-right">Filled / Remaining</th>
+                  <th className="py-2.5 px-3 text-center">Status</th>
+                  <th className="py-2.5 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#1e2530]/60">
+                {openOrders.map((o) => (
+                  <tr key={o.id} className="hover:bg-white/[0.02] transition-colors">
+                    <td className="py-3 px-3 text-slate-400 font-mono whitespace-nowrap">{o.time}</td>
+                    <td className="py-3 px-3 font-semibold text-white whitespace-nowrap">{o.pair}</td>
+                    <td className="py-3 px-3 text-slate-300 whitespace-nowrap">{o.type}</td>
+                    <td className={`py-3 px-3 font-semibold whitespace-nowrap ${o.side === 'BUY' ? 'text-[#10b981]' : 'text-[#ef4444]'}`}>{o.side}</td>
+                    <td className="py-3 px-3 text-right font-mono text-slate-200 whitespace-nowrap">{o.price}</td>
+                    <td className="py-3 px-3 text-right font-mono text-slate-200 whitespace-nowrap">{o.amount}</td>
+                    <td className="py-3 px-3 text-right font-mono text-slate-300 whitespace-nowrap">{o.filledRemaining}</td>
+                    <td className="py-3 px-3 text-center whitespace-nowrap">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#10b981]/10 text-[#10b981] border border-[#10b981]/20">
+                        {o.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 text-right whitespace-nowrap">
+                      {onCancel && (
+                        <button
+                          type="button"
+                          disabled={cancellingId === o.id}
+                          onClick={() => onCancel(o.id)}
+                          className="px-2.5 py-1 rounded bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 text-[11px] font-medium disabled:opacity-50 cursor-pointer"
+                        >
+                          {cancellingId === o.id ? 'Cancelling...' : 'Cancel'}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      ) : (
+      <>
+      <div className="overflow-x-auto min-h-[400px]">
         <table className="w-full text-left text-xs min-w-[960px]">
           <thead>
             <tr className="border-b border-[#1e2530]/80 text-slate-400 uppercase tracking-wider text-[11px] font-semibold">
@@ -315,6 +405,8 @@ export default function OrderHistorySection({ history }: OrderHistorySectionProp
             </button>
           </div>
         </div>
+      )}
+      </>
       )}
     </RaisedSurface>
   )

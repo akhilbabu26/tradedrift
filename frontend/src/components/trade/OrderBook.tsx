@@ -94,10 +94,10 @@ function OrderBook({
               role="tab"
               aria-selected={activeTab === tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-2 py-1 text-[11px] font-medium rounded transition-colors ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md lg:px-2 lg:py-1 lg:text-[11px] lg:font-medium lg:rounded transition-colors cursor-pointer ${
                 activeTab === tab
-                  ? 'bg-[#0a0b0e] text-[#f5f7fa] border border-[#1e2530]'
-                  : 'text-slate-500 hover:text-[#f5f7fa]'
+                  ? 'bg-[#0a0b0e] text-[#f5f7fa] border border-[#2a3342] lg:border-[#1e2530] shadow-sm lg:shadow-none'
+                  : 'text-slate-400 lg:text-slate-500 hover:text-[#f5f7fa] hover:bg-[#14171c] lg:hover:bg-transparent border border-transparent'
               }`}
             >
               {tab === 'book' ? 'Order Book' : 'Market Depth'}

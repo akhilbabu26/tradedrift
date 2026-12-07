@@ -75,11 +75,11 @@ export default function GlobalFooter({ compact = false }: GlobalFooterProps) {
   return (
     <footer
       className={`w-full bg-[#0a0b0e] select-none text-[#f5f7fa] ${
-        compact ? 'px-4 py-4' : 'px-4 sm:px-6 lg:px-8 py-8'
+        compact ? 'px-2 py-4' : 'px-2 py-8'
       }`}
       aria-label="TradeDrift Footer"
     >
-      <RaisedSurface variant="raised-subtle" className="max-w-[1600px] mx-auto rounded-xl p-6 sm:p-8 lg:p-10">
+      <RaisedSurface variant="raised-subtle" className="w-full rounded-xl p-6 sm:p-8 lg:p-10">
         {/* ── A. Brand Section ──────────────────────────────────────────────── */}
         <div className="flex items-start gap-4">
           <RaisedSurface

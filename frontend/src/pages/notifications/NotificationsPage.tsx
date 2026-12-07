@@ -29,7 +29,7 @@ export default function NotificationsPage() {
 
   return (
     <div className="flex-1 overflow-y-auto min-h-0 bg-[#0a0b0e] text-[#f5f7fa] flex flex-col justify-between">
-      <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col flex-1">
+      <div className="w-full px-2 py-6 sm:py-8 flex flex-col flex-1">
         <NotificationsHeader />
         <NotificationCategoryTabs />
 

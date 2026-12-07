@@ -12,9 +12,9 @@ interface MarketStatsStripProps {
  */
 export default function MarketStatsStrip({ stats }: MarketStatsStripProps) {
   return (
-    <div className="flex items-center gap-0 divide-x divide-[#1e2530]">
+    <div className="grid grid-cols-2 sm:flex sm:items-center gap-3 sm:gap-0 sm:divide-x divide-[#1e2530]">
       {/* Markets Listed */}
-      <div className="flex items-center gap-2.5 pr-6">
+      <div className="flex items-center gap-2.5 sm:pr-6">
         <div className="w-7 h-7 rounded bg-[#111318] border border-[#1e2530] flex items-center justify-center flex-shrink-0">
           <Layers size={13} className="text-[#10b981]" />
         </div>
@@ -29,7 +29,7 @@ export default function MarketStatsStrip({ stats }: MarketStatsStripProps) {
       </div>
 
       {/* 24h Volume */}
-      <div className="flex items-center gap-2.5 px-6">
+      <div className="flex items-center gap-2.5 sm:px-6">
         <div className="w-7 h-7 rounded bg-[#111318] border border-[#1e2530] flex items-center justify-center flex-shrink-0">
           <BarChart2 size={13} className="text-[#10b981]" />
         </div>
@@ -44,7 +44,7 @@ export default function MarketStatsStrip({ stats }: MarketStatsStripProps) {
       </div>
 
       {/* Live Data */}
-      <div className="flex items-center gap-2.5 pl-6">
+      <div className="flex items-center gap-2.5 sm:pl-6">
         <div className="w-7 h-7 rounded bg-[#111318] border border-[#1e2530] flex items-center justify-center flex-shrink-0">
           <Wifi size={13} className="text-[#10b981]" />
         </div>

@@ -46,7 +46,7 @@ export default function DashboardHeader() {
       </div>
 
       {/* ── Right: Engine + Market Data Status ────────────────────────────── */}
-      <div className="flex items-center gap-5 flex-shrink-0">
+      <div className="flex flex-wrap items-center gap-3 sm:gap-5 min-w-0">
         <div className="flex items-center gap-2">
           <StatusIndicator status={indicatorStatus} showPing={showPing} size="md" />
           <div className="flex flex-col leading-tight">
@@ -60,7 +60,7 @@ export default function DashboardHeader() {
           </div>
         </div>
 
-        <div className="w-px h-8 bg-[#292C30]" aria-hidden="true" />
+        <div className="hidden sm:block w-px h-8 bg-[#292C30]" aria-hidden="true" />
 
         <div className="flex items-center gap-2">
           <StatusIndicator status={indicatorStatus} showPing={showPing} size="md" />

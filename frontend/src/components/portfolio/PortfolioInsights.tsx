@@ -50,8 +50,8 @@ export default function PortfolioInsights({ insights }: Props) {
               <span className={'text-xs font-bold ' + topMeta.iconColor}>
                 {insights.topPerformer.asset}
               </span>
-              <span className="text-xs text-[#10b981] font-mono font-medium">
-                (+{formatPercentage(insights.topPerformer.roiPct, false)} ROI)
+              <span className={`text-xs font-mono font-medium ${toDecimal(insights.topPerformer.roiPct || '0').gte(0) ? 'text-[#10b981]' : 'text-[#ef4444]'}`}>
+                ({toDecimal(insights.topPerformer.roiPct || '0').gte(0) ? '+' : ''}{formatPercentage(insights.topPerformer.roiPct, false)} ROI)
               </span>
             </div>
           </div>

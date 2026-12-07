@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { MoreHorizontal, ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { toDecimal } from '../../utils/decimal'
 import { formatPrice, formatUSDT } from '../../utils/formatters'
 import type { PortfolioHolding } from '../../types/portfolio'
@@ -7,6 +7,7 @@ import Sparkline from '../common/Sparkline'
 
 interface Props {
   holdings: PortfolioHolding[]
+  emptyMessage?: string
 }
 
 /**
@@ -18,21 +19,8 @@ interface Props {
  *
  * All text uses TradeDrift light tokens. No text-black/text-gray-900/text-slate-900 classes.
  */
-export default function HoldingsTable({ holdings }: Props) {
+export default function HoldingsTable({ holdings, emptyMessage }: Props) {
   const navigate = useNavigate()
-
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (e.deltaY !== 0 && e.currentTarget.scrollWidth > e.currentTarget.clientWidth) {
-      const { scrollLeft, scrollWidth, clientWidth } = e.currentTarget
-      const maxScroll = scrollWidth - clientWidth
-      const canScrollRight = e.deltaY > 0 && Math.ceil(scrollLeft) < maxScroll
-      const canScrollLeft = e.deltaY < 0 && scrollLeft > 0
-
-      if (canScrollRight || canScrollLeft || e.shiftKey) {
-        e.currentTarget.scrollLeft += e.deltaY
-      }
-    }
-  }
 
   function pnlColor(value: string): string {
     try {
@@ -48,17 +36,16 @@ export default function HoldingsTable({ holdings }: Props) {
 
   if (holdings.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 text-center">
-        <p className="text-sm text-[#475569]">No holdings match your current filters.</p>
-        <p className="text-xs text-[#1e2530] mt-1">Try adjusting the search or filter options above.</p>
+      <div className="min-h-[260px] flex flex-col items-center justify-center py-12 text-center">
+        <p className="text-sm text-[#94a3b8]">{emptyMessage || 'No holdings match your current filters.'}</p>
+        <p className="text-xs text-[#475569] mt-1">Try adjusting the search or filter options above.</p>
       </div>
     )
   }
 
   return (
     <div
-      onWheel={handleWheel}
-      className="w-full min-w-0 overflow-x-auto trade-scrollbar-x select-text"
+      className="w-full min-w-0 min-h-[260px] overflow-x-auto trade-scrollbar-x select-text"
       tabIndex={0}
       aria-label="Portfolio holdings table"
     >
@@ -188,18 +175,12 @@ export default function HoldingsTable({ holdings }: Props) {
                 <div className="flex items-center gap-1.5 justify-end">
                   <button
                     onClick={() =>
-                      navigate(h.asset === 'USDT' ? '/trade?market=BTC-USDT' : `/trade?market=${h.asset}-USDT`)
+                      navigate(h.asset === 'USDT' ? '/wallet' : `/trade?market=${h.asset}-USDT`)
                     }
-                    className="flex items-center gap-1 px-2.5 py-1.5 bg-[#10b981]/10 border border-[#10b981]/30 text-[#10b981] rounded-lg text-[11px] font-medium hover:bg-[#10b981]/20 transition-colors"
+                    className="flex items-center gap-1 px-2.5 py-1.5 bg-[#10b981]/10 border border-[#10b981]/30 text-[#10b981] rounded-lg text-[11px] font-medium hover:bg-[#10b981]/20 transition-colors cursor-pointer"
                   >
                     <ArrowUpRight className="w-3 h-3" />
-                    Trade
-                  </button>
-                  <button
-                    className="p-1.5 text-[#475569] hover:text-[#94a3b8] hover:bg-[#1e2530] rounded-lg transition-colors"
-                    aria-label={`More options for ${h.asset}`}
-                  >
-                    <MoreHorizontal className="w-3.5 h-3.5" />
+                    {h.asset === 'USDT' ? 'Top Up' : 'Trade'}
                   </button>
                 </div>
               </td>

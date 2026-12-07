@@ -69,7 +69,7 @@ export default function MainLayout() {
   }, [isAuthenticated, userId, loadNotifications, subscribeNotifications, loadBalances, subscribeBalances])
 
   return (
-    <div className="h-screen w-full flex bg-[#08090B] text-[#F2F3F5] font-sans antialiased overflow-hidden select-none">
+    <div className="h-dvh w-full flex bg-[#08090B] text-[#F2F3F5] font-sans antialiased overflow-hidden select-none">
       {/* ── Globally Shared 3D Navigation Sidebar ──────────────────────── */}
       <AppSidebar
         mobileOpen={mobileOpen}
@@ -77,7 +77,7 @@ export default function MainLayout() {
       />
 
       {/* ── Main Viewport Content (Header + Page Outlet) ────────────────── */}
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 h-dvh overflow-hidden">
         {/* Slim Top Utility Header */}
         <AppHeader onOpenMobile={handleOpenMobile} />
 

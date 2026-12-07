@@ -57,7 +57,7 @@ export default function MarketHighlightCards({ highlights }: MarketHighlightCard
           <RaisedSurface
             key={h.type}
             variant="raised-subtle"
-            className="p-4"
+            className="p-3 sm:p-4"
           >
             {/* Card header */}
             <div className="flex items-center gap-1.5 mb-3">
@@ -66,7 +66,7 @@ export default function MarketHighlightCards({ highlights }: MarketHighlightCard
             </div>
 
             {/* Content row */}
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
               {/* Left: coin + pair info */}
               <div className="flex items-center gap-2.5 min-w-0">
                 <CoinIcon color={h.iconColor} label={h.iconLabel} />

@@ -12,6 +12,8 @@ interface TopUpPanelProps {
 
 export default function TopUpPanel({ dailyUsage, onPay, submitting = false }: TopUpPanelProps) {
   const [inrAmount, setInrAmount] = useState<number>(5)
+  const [showTooltip, setShowTooltip] = useState(false)
+  const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 })
   const sliderId = useId()
 
   const virtualUsdt = inrAmount * 1000
@@ -154,20 +156,34 @@ export default function TopUpPanel({ dailyUsage, onPay, submitting = false }: To
 
         {/* Bottom Actions Cluster */}
         <div className="flex flex-col gap-3 pt-2">
-          {/* Pay Action Button with Mock/Test Mode Hover Tooltip */}
-          <div className="relative group">
-            <div
-              role="tooltip"
-              className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2.5 w-72 rounded-xl bg-[#181A1E] border border-[#2C3038] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#E4E7EC] shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 z-20"
-            >
-              <p className="font-semibold text-[#10b981] mb-1">Test / Mock Mode</p>
-              <p className="text-[#A7ADB5]">
-                No real money is charged. In Razorpay, select{' '}
-                <span className="text-white font-medium">Netbanking</span> and choose{' '}
-                <span className="text-white font-medium">Success</span> or{' '}
-                <span className="text-white font-medium">Failure</span> to test crediting or failing the payment.
-              </p>
-            </div>
+          {/* Pay Action Button with Cursor-Following Mock/Test Mode Tooltip */}
+          <div
+            className="relative"
+            onMouseEnter={(e) => {
+              setShowTooltip(true)
+              setCursorPos({ x: e.clientX, y: e.clientY })
+            }}
+            onMouseMove={(e) => setCursorPos({ x: e.clientX, y: e.clientY })}
+            onMouseLeave={() => setShowTooltip(false)}
+          >
+            {showTooltip && (
+              <div
+                role="tooltip"
+                style={{
+                  left: typeof window !== 'undefined' ? Math.min(cursorPos.x + 12, window.innerWidth - 300) : cursorPos.x + 12,
+                  top: cursorPos.y + 16,
+                }}
+                className="pointer-events-none fixed z-50 w-72 rounded-xl bg-[#181A1E] border border-[#2C3038] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#E4E7EC] shadow-xl"
+              >
+                <p className="font-semibold text-[#10b981] mb-1">Test / Mock Mode</p>
+                <p className="text-[#A7ADB5]">
+                  No real money is charged. In Razorpay, select{' '}
+                  <span className="text-white font-medium">Netbanking</span> and choose{' '}
+                  <span className="text-white font-medium">Success</span> or{' '}
+                  <span className="text-white font-medium">Failure</span> to test crediting or failing the payment.
+                </p>
+              </div>
+            )}
             <button
               type="submit"
               disabled={isActionDisabled}

@@ -21,14 +21,14 @@ export default function AdminLayout() {
   }, [pathname])
 
   return (
-    <div className="flex h-screen bg-[#08090B] text-white overflow-hidden">
+    <div className="flex h-dvh bg-[#08090B] text-white overflow-hidden">
       <AppSidebar
         variant="admin"
         mobileOpen={mobileOpen}
         onCloseMobile={handleCloseMobile}
       />
 
-      <div className="flex flex-col flex-1 min-w-0 h-screen overflow-hidden">
+      <div className="flex flex-col flex-1 min-w-0 h-dvh overflow-hidden">
         <AppHeader variant="admin" onOpenMobile={handleOpenMobile} />
 
         <main className="flex-1 overflow-y-auto overflow-x-hidden bg-[#08090B] p-4 sm:p-6">

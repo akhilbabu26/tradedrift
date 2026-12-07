@@ -15,6 +15,12 @@ interface Props {
  */
 export default function RecentExecutionFills({ fills }: Props) {
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
+  const PAGE_SIZE = 6
+  const totalPages = Math.max(1, Math.ceil(fills.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const start = (safePage - 1) * PAGE_SIZE
+  const pagedFills = fills.slice(start, start + PAGE_SIZE)
 
   const handleCopy = (tradeId: string) => {
     navigator.clipboard.writeText(tradeId)
@@ -46,7 +52,7 @@ export default function RecentExecutionFills({ fills }: Props) {
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto min-h-[400px]">
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-[#1e2530] text-[#64748b]">
@@ -66,7 +72,7 @@ export default function RecentExecutionFills({ fills }: Props) {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#181c24]">
-            {fills.map((fill) => {
+            {pagedFills.map((fill) => {
               const isBuy = fill.side === 'BUY'
               const isCopied = copiedId === fill.tradeId
 
@@ -140,6 +146,35 @@ export default function RecentExecutionFills({ fills }: Props) {
           </tbody>
         </table>
       </div>
+
+      {fills.length > 0 && (
+        <div className="flex items-center justify-between px-4 sm:px-5 py-2.5 border-t border-[#181c24] text-[11px] text-slate-400">
+          <span>
+            Showing {start + 1}–{Math.min(start + PAGE_SIZE, fills.length)} of {fills.length}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="px-2.5 py-1 rounded bg-[#14171c] border border-[#222831] text-slate-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            >
+              Previous
+            </button>
+            <span className="tabular-nums text-slate-300">
+              Page {safePage} of {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="px-2.5 py-1 rounded bg-[#14171c] border border-[#222831] text-slate-300 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
     </RaisedSurface>
   )
 }

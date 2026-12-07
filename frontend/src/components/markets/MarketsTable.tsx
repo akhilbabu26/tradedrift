@@ -55,7 +55,7 @@ export default function MarketsTable({
 
   return (
     <RaisedSurface variant="raised-subtle" className="rounded-xl overflow-hidden mb-4">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto min-h-[260px]">
         <table className="w-full text-xs" aria-label="Markets table">
           {/* ── Header ─────────────────────────────────────────────────────── */}
           <thead>

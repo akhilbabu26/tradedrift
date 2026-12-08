@@ -22,7 +22,7 @@
  * One singleton connection — do NOT create additional WebSocket instances.
  */
 
-import axios from 'axios'
+import { refreshAccessToken } from './client'
 
 export type MessageHandler = (data: unknown) => void
 export type ConnectionStatus = 'connected' | 'connecting' | 'reconnecting' | 'offline'
@@ -155,17 +155,11 @@ class WebSocketService {
       if (refreshToken && !this.isRefreshingToken) {
         this.isRefreshingToken = true
         wsLog('Stored access_token has expired. Attempting token refresh before connecting...')
-        const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
-        axios
-          .post(`${apiBase}/api/v1/auth/refresh`, { refreshToken })
-          .then(({ data }) => {
+        refreshAccessToken(refreshToken)
+          .then(() => {
             this.isRefreshingToken = false
             if (epoch !== this.connectionEpoch) return
-            if (data?.accessToken && typeof localStorage !== 'undefined') {
-              localStorage.setItem('access_token', data.accessToken)
-              if (data.refreshToken) localStorage.setItem('refresh_token', data.refreshToken)
-              wsLog('Token refreshed. Connecting with authenticated session...')
-            }
+            wsLog('Token refreshed. Connecting with authenticated session...')
             this.connect()
           })
           .catch(() => {

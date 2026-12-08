@@ -68,6 +68,38 @@ export function setTokenRefreshHandler(handler: TokenRefreshHandler | null) {
 }
 
 /**
+ * Shared singleton token-refresh helper used by both Axios 401 interceptors
+ * and WebSocket pre-connect refresh so they never race on token rotation.
+ */
+export async function refreshAccessToken(refreshToken: string): Promise<{ accessToken: string; refreshToken: string }> {
+  if (!refreshPromise) {
+    refreshPromise = axios
+      .post(
+        `${API_BASE_URL}/api/v1/auth/refresh`,
+        { refreshToken },
+        { withCredentials: true, timeout: 10000 }
+      )
+      .then((r) => {
+        const data = r.data as { accessToken: string; refreshToken: string }
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('access_token', data.accessToken)
+          if (data.refreshToken) {
+            localStorage.setItem('refresh_token', data.refreshToken)
+          }
+        }
+        if (tokenRefreshHandler) {
+          tokenRefreshHandler(data.accessToken, data.refreshToken)
+        }
+        return data
+      })
+      .finally(() => {
+        refreshPromise = null
+      })
+  }
+  return refreshPromise
+}
+
+/**
  * Safely invalidates the session and cleans up user-specific state (in-memory auth store,
  * private WebSocket channels, notification/wallet stores) without circular imports or redirect loops.
  */
@@ -143,28 +175,8 @@ client.interceptors.response.use(
 
       original._retry = true
       try {
-        // Only the first concurrent 401 creates the refresh promise.
-        // All others share it, so the refresh token is rotated exactly once.
-        if (!refreshPromise) {
-          refreshPromise = axios
-            .post(
-              `${API_BASE_URL}/api/v1/auth/refresh`,
-              { refreshToken: refresh },
-              { withCredentials: true, timeout: 10000 }
-            )
-            .then((r) => r.data as { accessToken: string; refreshToken: string })
-            .finally(() => {
-              refreshPromise = null
-            })
-        }
-        const data = await refreshPromise
-        if (typeof localStorage !== 'undefined') {
-          localStorage.setItem('access_token', data.accessToken)
-          localStorage.setItem('refresh_token', data.refreshToken)
-        }
-        if (tokenRefreshHandler) {
-          tokenRefreshHandler(data.accessToken, data.refreshToken)
-        }
+        // Share the singleton refresh promise across HTTP 401s and WebSocket.
+        const data = await refreshAccessToken(refresh)
 
         original.headers.Authorization = `Bearer ${data.accessToken}`
         return client(original)

@@ -30,8 +30,8 @@ function DepthRow({
   side: 'ask' | 'bid'
   onSelectPrice?: (price: string) => void
 }) {
-  const isAsk      = side === 'ask'
-  const barColor   = isAsk ? 'rgba(239,68,68,0.12)' : 'rgba(16,185,129,0.12)'
+  const isAsk = side === 'ask'
+  const barColor = isAsk ? 'rgba(239,68,68,0.12)' : 'rgba(16,185,129,0.12)'
   const priceColor = isAsk ? 'text-[#ef4444]' : 'text-[#10b981]'
 
   return (
@@ -72,7 +72,7 @@ function OrderBook({
   quoteAsset,
 }: OrderBookProps) {
   const [activeTab, setActiveTab] = useState<'book' | 'depth'>('book')
-  const [precOpen, setPrecOpen]   = useState(false)
+  const [precOpen, setPrecOpen] = useState(false)
 
   const lastPriceNum = parseFloat(lastPrice || orderBook.lastPrice || '0')
   const displayPrice = lastPriceNum > 0 ? formatPrice(lastPriceNum.toString()) : '—'
@@ -86,22 +86,29 @@ function OrderBook({
     <div className="h-full flex flex-col min-h-0 lg:border-l border-[#1e2530] bg-[#111318]">
 
       {/* ── Header: tabs + precision ──────────────────────────────────────── */}
-      <div className="flex items-center justify-between px-2 py-1.5 border-b border-[#1e2530] flex-shrink-0">
-        <div className="flex items-center gap-0" role="tablist">
+      <div className="flex items-center justify-between gap-2 px-2.5 lg:px-2 py-1.5 border-b border-[#1e2530] flex-shrink-0">
+        <div className="flex items-center gap-1.5 lg:gap-0 flex-1 lg:flex-none" role="tablist">
           {(['book', 'depth'] as const).map((tab) => (
-            <button
-              key={tab}
-              role="tab"
-              aria-selected={activeTab === tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md lg:px-2 lg:py-1 lg:text-[11px] lg:font-medium lg:rounded transition-colors cursor-pointer ${
-                activeTab === tab
-                  ? 'bg-[#0a0b0e] text-[#f5f7fa] border border-[#2a3342] lg:border-[#1e2530] shadow-sm lg:shadow-none'
-                  : 'text-slate-400 lg:text-slate-500 hover:text-[#f5f7fa] hover:bg-[#14171c] lg:hover:bg-transparent border border-transparent'
-              }`}
-            >
-              {tab === 'book' ? 'Order Book' : 'Market Depth'}
-            </button>
+            <div key={tab} className="relative group flex-1 lg:flex-none">
+              <button
+                role="tab"
+                aria-selected={activeTab === tab}
+                onClick={() => setActiveTab(tab)}
+                className={`w-full lg:w-auto flex items-center justify-center px-3 py-1.5 text-xs font-semibold rounded-md lg:px-2 lg:py-1 lg:text-[11px] lg:font-medium lg:rounded transition-colors cursor-pointer whitespace-nowrap ${
+                  activeTab === tab
+                    ? 'bg-[#0a0b0e] text-[#f5f7fa] border border-[#2a3342] lg:border-[#1e2530] shadow-sm lg:shadow-none'
+                    : 'text-slate-400 lg:text-slate-500 hover:text-[#f5f7fa] hover:bg-[#14171c] lg:hover:bg-transparent border border-transparent'
+                }`}
+              >
+                {tab === 'book' ? 'Order Book' : 'Market Depth'}
+              </button>
+              <div
+                role="tooltip"
+                className={`pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute ${tab === 'book' ? 'left-0' : 'left-1/2 -translate-x-1/2'} top-full mt-1.5 px-2 py-1 rounded bg-[#0a0b0e] border border-[#2a3342] text-[10px] text-slate-200 whitespace-nowrap shadow-lg z-40`}
+              >
+                {tab === 'book' ? 'Live buy & sell orders by price level' : 'Cumulative bid & ask volume curve'}
+              </div>
+            </div>
           ))}
         </div>
 
@@ -112,17 +119,25 @@ function OrderBook({
             </span>
           )}
           {/* Price Precision / Tick Size */}
-          <div className="relative">
+          <div className="relative group">
             <button
               type="button"
               onClick={() => setPrecOpen((o) => !o)}
               title="Order book price precision"
               aria-label={`Precision ${precision}`}
-              className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#1e2530] text-[11px] font-mono text-slate-300 hover:text-[#f5f7fa] bg-[#0a0b0e] hover:border-slate-600 transition-colors"
+              className="flex items-center gap-1 px-2.5 py-1.5 lg:px-1.5 lg:py-0.5 rounded-md lg:rounded border border-[#1e2530] text-xs lg:text-[11px] font-mono text-slate-300 hover:text-[#f5f7fa] bg-[#0a0b0e] hover:border-slate-600 transition-colors cursor-pointer"
             >
               <span>{PRECISION_OPTIONS.find((opt) => opt.value === precision)?.label ?? '0.01'}</span>
               <ChevronDown size={10} className="text-slate-400" />
             </button>
+            {!precOpen && (
+              <div
+                role="tooltip"
+                className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-1.5 px-2 py-1 rounded bg-[#0a0b0e] border border-[#2a3342] text-[10px] text-slate-200 whitespace-nowrap shadow-lg z-40"
+              >
+                Price grouping step (e.g. 0.01)
+              </div>
+            )}
             {precOpen && (
               <div className="absolute right-0 top-full mt-1 w-16 bg-[#111318] border border-[#1e2530] rounded shadow-lg z-30 overflow-hidden py-0.5">
                 {PRECISION_OPTIONS.map((opt) => (
@@ -130,11 +145,10 @@ function OrderBook({
                     key={opt.value}
                     type="button"
                     onClick={() => { onPrecisionChange(opt.value); setPrecOpen(false) }}
-                    className={`w-full text-center px-2 py-1 text-[11px] font-mono transition-colors ${
-                      opt.value === precision
-                        ? 'text-[#10b981] bg-[#10b981]/10 font-semibold'
-                        : 'text-slate-400 hover:text-[#f5f7fa] hover:bg-white/5'
-                    }`}
+                    className={`w-full text-center px-2 py-1 text-[11px] font-mono transition-colors ${opt.value === precision
+                      ? 'text-[#10b981] bg-[#10b981]/10 font-semibold'
+                      : 'text-slate-400 hover:text-[#f5f7fa] hover:bg-white/5'
+                      }`}
                   >
                     {opt.label}
                   </button>

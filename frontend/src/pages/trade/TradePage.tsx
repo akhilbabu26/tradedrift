@@ -5,7 +5,7 @@ import { useTradeCandles } from '../../hooks/useTradeCandles'
 import { useTradeOrderBook } from '../../hooks/useTradeOrderBook'
 import { useTradeBalances } from '../../hooks/useTradeBalances'
 import { useTradeOrders } from '../../hooks/useTradeOrders'
-import { CandlestickChart, Layers, TrendingUp, ClipboardList } from 'lucide-react'
+import { Layers, TrendingUp, ClipboardList } from 'lucide-react'
 import type { Timeframe, OrderSide } from '../../types/trade'
 
 import TradeMarketHeader from '../../components/trade/TradeMarketHeader'
@@ -108,7 +108,7 @@ export default function TradePage() {
   const bestAsk = isBookMatching && orderBook.asks.length > 0 ? orderBook.asks[0].price : ''
   const bestBid = isBookMatching && orderBook.bids.length > 0 ? orderBook.bids[0].price : ''
   const [selectedPrice, setSelectedPrice] = useState<string | null>(null)
-  const [mobileTab, setMobileTab] = useState<'chart' | 'orderbook' | 'trade' | 'orders'>('chart')
+  const [mobileTab, setMobileTab] = useState<'orderbook' | 'trade' | 'orders'>('trade')
   const [quickSide, setQuickSide] = useState<OrderSide>('BUY')
 
   const quoteBalance = getBalance(quoteAsset)   // e.g. USDT
@@ -147,77 +147,7 @@ export default function TradePage() {
         />
       </div>
 
-      {/* ── Mobile & Tablet Segmented Tab Bar (< lg / < 1024px) ───────────── */}
-      <div className="lg:hidden flex items-center justify-between border-b border-[#1e2530] bg-[#111318] px-2.5 py-1.5 flex-shrink-0 z-10 sticky top-[58px]">
-        <div className="flex items-center gap-1 w-full bg-[#08090b] p-0.5 rounded-lg border border-[#1e2530]" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileTab === 'chart'}
-            onClick={() => setMobileTab('chart')}
-            className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap ${
-              mobileTab === 'chart'
-                ? 'bg-[#151719] text-[#10b981] shadow-sm border border-[#10b981]/30'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <CandlestickChart size={13} />
-            <span>Chart</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileTab === 'orderbook'}
-            onClick={() => setMobileTab('orderbook')}
-            className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap ${
-              mobileTab === 'orderbook'
-                ? 'bg-[#151719] text-[#10b981] shadow-sm border border-[#10b981]/30'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <Layers size={13} />
-            <span>Order Book</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileTab === 'trade'}
-            onClick={() => setMobileTab('trade')}
-            className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap ${
-              mobileTab === 'trade'
-                ? 'bg-[#151719] text-[#10b981] shadow-sm border border-[#10b981]/30'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <TrendingUp size={13} />
-            <span>Trade</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileTab === 'orders'}
-            onClick={() => setMobileTab('orders')}
-            className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer whitespace-nowrap ${
-              mobileTab === 'orders'
-                ? 'bg-[#151719] text-[#10b981] shadow-sm border border-[#10b981]/30'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <ClipboardList size={13} />
-            <span>Orders</span>
-            {(() => {
-              const openCount = orders.filter(
-                (o) => o.status === 'OPEN' || o.status === 'PARTIALLY_FILLED' || o.status === 'PENDING'
-              ).length
-              return openCount > 0 ? (
-                <span className="w-4 h-4 rounded-full bg-[#10b981] text-[#08090b] text-[10px] font-bold flex items-center justify-center">
-                  {openCount}
-                </span>
-              ) : null
-            })()}
-          </button>
-        </div>
-      </div>
+      {/* ── Responsive Trading Workspace ────────────────────────────────────── */}
 
       {/*
        * ── Responsive Trading Workspace ──────────────────────────────────────
@@ -226,10 +156,9 @@ export default function TradePage() {
        * - On mobile & tablet (< lg): controlled by mobileTab ('chart', 'orderbook', 'trade', 'orders')
        */}
       <div className="flex-shrink-0 lg:flex-1 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_240px_265px] xl:grid-cols-[minmax(0,1fr)_275px_300px] min-h-0 lg:min-h-[460px] lg:overflow-hidden">
-        {/* Panel 1: Candlestick Chart */}
+        {/* Panel 1: Candlestick Chart (always visible on mobile & desktop) */}
         <div
-          className={`flex flex-col min-w-0 lg:border-r border-[#1e2530] lg:h-full ${mobileTab === 'chart' ? 'flex-1 min-h-[340px] sm:min-h-[420px] lg:min-h-0' : 'hidden lg:flex min-h-0'
-            }`}
+          className="flex flex-col min-w-0 lg:border-r border-[#1e2530] h-[260px] sm:h-[340px] lg:h-full lg:min-h-0"
         >
           <TradingChart
             marketId={selectedMarketId}
@@ -243,28 +172,69 @@ export default function TradePage() {
             onTimeframeChange={setTimeframe}
             onRefreshCandles={refetchCandles}
           />
-          {/* Quick Buy/Sell Bar on mobile chart tab */}
-          <div className="lg:hidden p-2.5 sm:p-3 bg-[#111318] border-t border-[#1e2530] flex items-center gap-2.5 flex-shrink-0">
+        </div>
+
+        {/* ── Mobile & Tablet Segmented Tab Bar (< lg, below Chart) ────────── */}
+        <div className="lg:hidden flex items-center justify-between border-y border-[#1e2530] bg-[#111318] px-2.5 py-1.5 flex-shrink-0">
+          <div className="flex items-center gap-1 w-full bg-[#08090b] p-0.5 rounded-lg border border-[#1e2530]" role="tablist" aria-label="Mobile trading view">
             <button
               type="button"
-              onClick={() => handleQuickTrade('BUY')}
-              className="flex-1 py-2.5 sm:py-3 rounded-xl bg-[#10b981] hover:bg-[#059669] text-black font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-[0_2px_8px_rgba(16,185,129,0.25)] active:scale-[0.98] transition-all cursor-pointer"
+              role="tab"
+              aria-selected={mobileTab === 'orderbook'}
+              onClick={() => setMobileTab('orderbook')}
+              className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold rounded-md border transition-colors cursor-pointer whitespace-nowrap ${
+                mobileTab === 'orderbook'
+                  ? 'bg-[#151719] text-[#10b981] shadow-sm border-[#10b981]/30'
+                  : 'text-slate-400 hover:text-white border-transparent'
+              }`}
             >
-              <span>Buy {baseAsset}</span>
+              <Layers size={13} />
+              <span>Order Book</span>
             </button>
             <button
               type="button"
-              onClick={() => handleQuickTrade('SELL')}
-              className="flex-1 py-2.5 sm:py-3 rounded-xl bg-[#ef4444] hover:bg-[#dc2626] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-[0_2px_8px_rgba(239,68,68,0.25)] active:scale-[0.98] transition-all cursor-pointer"
+              role="tab"
+              aria-selected={mobileTab === 'trade'}
+              onClick={() => setMobileTab('trade')}
+              className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold rounded-md border transition-colors cursor-pointer whitespace-nowrap ${
+                mobileTab === 'trade'
+                  ? 'bg-[#151719] text-[#10b981] shadow-sm border-[#10b981]/30'
+                  : 'text-slate-400 hover:text-white border-transparent'
+              }`}
             >
-              <span>Sell {baseAsset}</span>
+              <TrendingUp size={13} />
+              <span>Trade</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileTab === 'orders'}
+              onClick={() => setMobileTab('orders')}
+              className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold rounded-md border transition-colors cursor-pointer whitespace-nowrap ${
+                mobileTab === 'orders'
+                  ? 'bg-[#151719] text-[#10b981] shadow-sm border-[#10b981]/30'
+                  : 'text-slate-400 hover:text-white border-transparent'
+              }`}
+            >
+              <ClipboardList size={13} />
+              <span>Orders</span>
+              {(() => {
+                const openCount = orders.filter(
+                  (o) => o.status === 'OPEN' || o.status === 'PARTIALLY_FILLED' || o.status === 'PENDING'
+                ).length
+                return openCount > 0 ? (
+                  <span className="w-4 h-4 rounded-full bg-[#10b981] text-[#08090b] text-[10px] font-bold flex items-center justify-center">
+                    {openCount}
+                  </span>
+                ) : null
+              })()}
             </button>
           </div>
         </div>
 
         {/* Panel 2: Order Book & Depth */}
         <div
-          className={`flex flex-col min-h-0 min-w-0 lg:border-r border-[#1e2530] lg:h-full ${mobileTab === 'orderbook' ? 'flex-1 min-h-[420px]' : 'hidden lg:flex'
+          className={`flex flex-col min-h-0 min-w-0 lg:border-r border-[#1e2530] lg:h-full ${mobileTab === 'orderbook' ? 'h-[460px] overflow-y-auto lg:h-full lg:overflow-visible' : 'hidden lg:flex'
             }`}
         >
           <OrderBook
@@ -298,7 +268,7 @@ export default function TradePage() {
 
         {/* Panel 3: Order Entry Form */}
         <div
-          className={`flex flex-col min-h-0 min-w-0 overflow-y-auto lg:h-full ${mobileTab === 'trade' ? 'flex-1 min-h-[420px]' : 'hidden lg:flex'
+          className={`flex flex-col min-h-0 min-w-0 overflow-y-auto lg:h-full ${mobileTab === 'trade' ? 'h-[460px] lg:h-full' : 'hidden lg:flex'
             }`}
         >
           <OrderEntry
@@ -318,9 +288,9 @@ export default function TradePage() {
 
       {/* ── Open Orders Panel ─────────────────────────────────────────────── */}
       {/* On desktop: rendered across the bottom */}
-      {/* On mobile: visible on orders tab, or below chart when scrolled */}
+      {/* On mobile: visible on orders tab with fixed height */}
       <div
-        className={`flex-shrink-0 ${mobileTab === 'orders' ? 'flex-1 min-h-[300px]' : mobileTab === 'chart' ? 'block min-h-[260px]' : 'hidden lg:block'
+        className={`flex-shrink-0 ${mobileTab === 'orders' ? 'h-[460px] overflow-y-auto lg:h-auto lg:overflow-visible' : 'hidden lg:block'
           }`}
       >
         <OpenOrdersPanel

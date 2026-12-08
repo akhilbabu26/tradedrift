@@ -70,9 +70,11 @@ export default function ChartToolbar({
   const updateCoords = () => {
     if (buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect()
+      const menuWidth = 240 // w-60
+      const clampedLeft = Math.max(12, Math.min(rect.left, window.innerWidth - menuWidth - 12))
       setDropdownCoords({
         top: rect.bottom + 4,
-        left: rect.left,
+        left: clampedLeft,
       })
     }
   }
@@ -235,6 +237,7 @@ export default function ChartToolbar({
                     type="button"
                     onClick={() => {
                       onToggleIndicator?.(key)
+                      setIndicatorsOpen(false)
                     }}
                     role="menuitemcheckbox"
                     aria-checked={isActive}

@@ -75,14 +75,14 @@ export default function MarketPulse({ rows }: MarketPulseProps) {
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-xs">
+        <table className="w-full min-w-[480px] sm:min-w-full text-xs">
           <thead>
             <tr className="text-slate-500 text-[10px] uppercase tracking-wider border-b border-[#1e2530]">
-              <th className="text-left pb-2 font-medium">Pair</th>
-              <th className="text-right pb-2 font-medium">Price</th>
-              <th className="text-right pb-2 font-medium">24h Change</th>
-              <th className="text-right pb-2 font-medium">Trend</th>
-              <th className="text-right pb-2 font-medium">Action</th>
+              <th className="text-left pb-2 pr-2 font-medium whitespace-nowrap">Pair</th>
+              <th className="text-right pb-2 px-2 font-medium whitespace-nowrap">Price</th>
+              <th className="text-right pb-2 px-2 font-medium whitespace-nowrap">24h Change</th>
+              <th className="text-right pb-2 px-2 font-medium whitespace-nowrap">Trend</th>
+              <th className="text-right pb-2 pl-2 font-medium whitespace-nowrap">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#1e2530]/40">
@@ -100,7 +100,7 @@ export default function MarketPulse({ rows }: MarketPulseProps) {
               return (
                 <tr key={row.pair} className="hover:bg-white/[0.02] transition-colors">
                   {/* Pair */}
-                  <td className="py-2.5 pr-2">
+                  <td className="py-2.5 pr-2 whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <span
                         className={`w-6 h-6 rounded-full border flex items-center justify-center text-[11px] font-bold flex-shrink-0 ${row.iconBg}`}
@@ -111,15 +111,15 @@ export default function MarketPulse({ rows }: MarketPulseProps) {
                     </div>
                   </td>
                   {/* Price */}
-                  <td className="py-2.5 text-right font-mono text-slate-200">
+                  <td className="py-2.5 px-2 text-right font-mono text-slate-200 whitespace-nowrap">
                     {formatPrice(row.price)}
                   </td>
                   {/* 24h Change */}
-                  <td className={`py-2.5 text-right font-mono font-semibold ${changeColor}`}>
+                  <td className={`py-2.5 px-2 text-right font-mono font-semibold whitespace-nowrap ${changeColor}`}>
                     {formattedChange}
                   </td>
                   {/* Trend Sparkline */}
-                  <td className="py-2.5 text-right">
+                  <td className="py-2.5 px-2 text-right">
                     <div
                       className="flex items-center justify-end"
                       title={trendAccessibleLabel}

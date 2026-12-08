@@ -4,16 +4,22 @@ import { useNotificationStore } from '../../store/notificationStore'
 import { RaisedSurface } from '../common/Surface'
 
 export default function NotificationStatsCard() {
-  const [range, setRange] = useState('Last 30 Days')
+  const [range, setRange] = useState('Last 7 Days')
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const notifications = useNotificationStore((s) => s.notifications)
 
   const ranges = ['Last 7 Days', 'Last 30 Days', 'Last 90 Days']
+  const rangeDays = range === 'Last 7 Days' ? 7 : range === 'Last 30 Days' ? 30 : 90
+  const cutoffMs = Date.now() - rangeDays * 24 * 60 * 60 * 1000
+  const filtered = notifications.filter((n) => {
+    const ts = new Date(n.timestamp).getTime()
+    return Number.isNaN(ts) || ts >= cutoffMs
+  })
 
-  const total = notifications.length
-  const trading = notifications.filter((n) => n.category === 'trading').length
-  const account = notifications.filter((n) => n.category === 'account').length
-  const system = notifications.filter((n) => n.category === 'system').length
+  const total = filtered.length
+  const trading = filtered.filter((n) => n.category === 'trading').length
+  const account = filtered.filter((n) => n.category === 'account').length
+  const system = filtered.filter((n) => n.category === 'system').length
 
   return (
     <RaisedSurface variant="raised-subtle" className="rounded-xl p-4 sm:p-5">

@@ -42,45 +42,62 @@ export default function ProfileHeroCard() {
       <RaisedSurface variant="raised-subtle" className="rounded-xl p-5 sm:p-6 transition-colors">
         {/* Top Hero Section */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-[#1e2530]">
-          <div className="flex items-center gap-4 sm:gap-5">
-            {/* Large Circular Avatar */}
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#1e293b] border-2 border-[#334155] flex items-center justify-center text-[#94a3b8] font-bold text-xl sm:text-2xl flex-shrink-0 shadow-inner select-none">
-              {initials}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5 min-w-0">
+            <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+              {/* Large Circular Avatar */}
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-[#1e293b] border-2 border-[#334155] flex items-center justify-center text-[#94a3b8] font-bold text-lg sm:text-2xl flex-shrink-0 shadow-inner select-none">
+                {initials}
+              </div>
+
+              {/* Identity Details */}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h2 className="text-lg sm:text-xl font-bold text-[#f5f7fa] tracking-tight truncate">
+                    {displayName}
+                  </h2>
+                  <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse" />
+                    Verified
+                  </span>
+                </div>
+
+                <p className="text-xs text-slate-400 mt-1 truncate">{email}</p>
+
+                {/* Desktop Sub-identity pills */}
+                <div className="hidden sm:flex items-center gap-2 mt-2.5 flex-wrap">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#0a0b0e] text-slate-300 border border-[#1e2530] whitespace-nowrap">
+                    <Activity size={11} className="text-emerald-400 flex-shrink-0" />
+                    Simulated Spot Trader
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#0a0b0e] text-slate-400 border border-[#1e2530] whitespace-nowrap">
+                    Member since 2026
+                  </span>
+                </div>
+              </div>
             </div>
 
-            {/* Identity Details */}
-            <div className="min-w-0">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h2 className="text-lg sm:text-xl font-bold text-[#f5f7fa] tracking-tight truncate">
-                  {displayName}
-                </h2>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse" />
-                  Verified
-                </span>
-              </div>
-
-              <p className="text-xs text-slate-400 mt-1 truncate">{email}</p>
-
-              {/* Sub-identity pills */}
-              <div className="flex items-center gap-2 mt-2.5 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#0a0b0e] text-slate-300 border border-[#1e2530]">
-                  <Activity size={12} className="text-emerald-400" />
-                  Simulated Spot Trader
-                </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#0a0b0e] text-slate-400 border border-[#1e2530]">
-                  Member since 2026
-                </span>
-              </div>
+            {/* Mobile 3-column badge grid */}
+            <div className="grid grid-cols-3 gap-1.5 sm:hidden">
+              <span className="inline-flex items-center justify-center gap-1 px-1.5 py-1.5 rounded-md text-[10px] font-medium bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30 truncate">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse flex-shrink-0" />
+                <span className="truncate">Verified</span>
+              </span>
+              <span className="inline-flex items-center justify-center gap-1 px-1.5 py-1.5 rounded-md text-[10px] font-medium bg-[#0a0b0e] text-slate-300 border border-[#1e2530] truncate">
+                <Activity size={10} className="text-emerald-400 flex-shrink-0" />
+                <span className="truncate">Spot Trader</span>
+              </span>
+              <span className="inline-flex items-center justify-center px-1.5 py-1.5 rounded-md text-[10px] font-medium bg-[#0a0b0e] text-slate-400 border border-[#1e2530] truncate">
+                Since 2026
+              </span>
             </div>
           </div>
 
           {/* Edit Profile Button */}
-          <div className="flex sm:self-start">
+          <div className="flex sm:self-start w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setIsEditOpen(true)}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#1e2530] bg-[#0a0b0e]/80 hover:bg-white/5 hover:border-slate-600 text-xs font-medium text-slate-200 hover:text-white transition-colors cursor-pointer"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg border border-[#1e2530] bg-[#0a0b0e]/80 hover:bg-white/5 hover:border-slate-600 text-xs font-medium text-slate-200 hover:text-white transition-colors cursor-pointer"
             >
               <Edit2 size={13} className="text-slate-400" />
               Edit Profile

@@ -81,52 +81,58 @@ export default function HoldingsSection({ holdings, loading }: Props) {
           )}
         </h2>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
           {/* Search */}
-          <div className="relative">
+          <div className="relative w-full sm:w-40">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#475569] pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search asset..."
-              className="pl-8 pr-3 py-1.5 text-xs bg-[#0a0b0e] border border-[#1e2530] rounded-lg text-[#f5f7fa] placeholder-[#475569] focus:outline-none focus:border-[#10b981]/50 w-40 transition-colors"
+              className="pl-8 pr-3 py-1.5 text-xs bg-[#0a0b0e] border border-[#1e2530] rounded-lg text-[#f5f7fa] placeholder-[#475569] focus:outline-none focus:border-[#10b981]/50 w-full transition-colors"
             />
           </div>
 
-          {/* Hide small balances */}
-          <label className="flex items-center gap-2 cursor-pointer select-none group">
-            <input
-              type="checkbox"
-              checked={hideSmall}
-              onChange={(e) => setHideSmall(e.target.checked)}
-              className="w-3.5 h-3.5 rounded border-[#475569] bg-[#0a0b0e] accent-[#10b981] cursor-pointer"
-            />
-            <span className="text-xs text-[#64748b] group-hover:text-[#94a3b8] transition-colors whitespace-nowrap">
-              Hide small balances (&lt; $10)
-            </span>
-          </label>
+          <div className="flex items-center justify-between sm:justify-start gap-2 sm:gap-3">
+            {/* Hide small balances */}
+            <label className="flex items-center gap-1.5 sm:gap-2 cursor-pointer select-none group">
+              <input
+                type="checkbox"
+                checked={hideSmall}
+                onChange={(e) => setHideSmall(e.target.checked)}
+                className="w-3.5 h-3.5 rounded border-[#475569] bg-[#0a0b0e] accent-[#10b981] cursor-pointer"
+              />
+              <span className="text-xs text-[#64748b] group-hover:text-[#94a3b8] transition-colors whitespace-nowrap sm:hidden">
+                Hide &lt; $10
+              </span>
+              <span className="text-xs text-[#64748b] group-hover:text-[#94a3b8] transition-colors whitespace-nowrap hidden sm:inline">
+                Hide small balances (&lt; $10)
+              </span>
+            </label>
 
-          {/* Filter tabs */}
-          <div className="flex items-center gap-1 bg-[#0a0b0e] border border-[#1e2530] rounded-lg p-1">
-            {TABS.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-all ${
-                  activeTab === tab.id
-                    ? 'bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30'
-                    : 'text-[#64748b] hover:text-[#94a3b8]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+            {/* Filter tabs */}
+            <div className="flex items-center gap-1 bg-[#0a0b0e] border border-[#1e2530] rounded-lg p-1 flex-shrink-0">
+              {TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-2 sm:px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap ${
+                    activeTab === tab.id
+                      ? 'bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30'
+                      : 'text-[#64748b] hover:text-[#94a3b8] border border-transparent'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Table */}
+      <div className="min-h-[320px]">
       {loading ? (
         <div className="flex items-center justify-center py-12">
           <div className="flex items-center gap-2">
@@ -137,6 +143,7 @@ export default function HoldingsSection({ holdings, loading }: Props) {
       ) : (
         <HoldingsTable holdings={filtered} />
       )}
+      </div>
     </RaisedSurface>
   )
 }

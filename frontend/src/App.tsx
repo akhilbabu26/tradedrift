@@ -47,9 +47,29 @@ export default function App() {
   return (
     <BrowserRouter>
       <Toaster
-        position="top-right"
+        position="top-center"
+        containerStyle={{ top: 64 }}
         toastOptions={{
-          style: { background: '#111318', color: '#f1f5f9', border: '1px solid #1e2530' },
+          duration: 3500,
+          style: {
+            background: 'rgba(17, 19, 24, 0.65)',
+            backdropFilter: 'blur(12px)',
+            color: '#F2F3F5',
+            border: '1px solid rgba(41, 44, 48, 0.8)',
+            borderRadius: '10px',
+            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06)',
+            fontSize: '12px',
+            fontWeight: 500,
+            padding: '8px 14px',
+          },
+          success: {
+            style: { borderColor: 'rgba(16, 185, 129, 0.35)' },
+            iconTheme: { primary: '#10b981', secondary: '#08090B' },
+          },
+          error: {
+            style: { borderColor: 'rgba(239, 68, 68, 0.35)' },
+            iconTheme: { primary: '#ef4444', secondary: '#F2F3F5' },
+          },
         }}
       />
       <Suspense fallback={<PageLoadingFallback />}>

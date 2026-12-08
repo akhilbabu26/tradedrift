@@ -1,4 +1,5 @@
-import { Search, Star, ChevronDown } from 'lucide-react'
+import { Search, Star, Plus } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import type { MarketFilter } from '../../hooks/useMarkets'
 
 interface MarketControlsProps {
@@ -52,7 +53,7 @@ export default function MarketControls({
           id="markets-filter-favorites"
           onClick={() => onFilterChange(filter === 'favorites' ? 'all' : 'favorites')}
           aria-pressed={filter === 'favorites'}
-          className={`flex items-center gap-1.5 px-3 py-2 rounded-md border text-xs font-medium transition-colors ${
+          className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-md border text-xs font-medium transition-colors whitespace-nowrap ${
             filter === 'favorites'
               ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
               : 'bg-[#0a0b0e] border-[#1e2530] text-slate-400 hover:text-[#f5f7fa] hover:border-slate-600'
@@ -71,7 +72,7 @@ export default function MarketControls({
           id="markets-filter-all"
           onClick={() => onFilterChange('all')}
           aria-pressed={filter === 'all'}
-          className={`px-3 py-2 rounded-md border text-xs font-medium transition-colors ${
+          className={`px-2.5 sm:px-3 py-2 rounded-md border text-xs font-medium transition-colors whitespace-nowrap ${
             filter === 'all'
               ? 'bg-[#10b981]/10 border-[#10b981]/30 text-[#10b981]'
               : 'bg-[#0a0b0e] border-[#1e2530] text-slate-400 hover:text-[#f5f7fa] hover:border-slate-600'
@@ -84,19 +85,33 @@ export default function MarketControls({
       {/* Spacer */}
       <div className="hidden sm:block flex-1" />
 
-      {/* Quote Currency */}
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-slate-500 font-medium">Quote Currency</span>
-        <button
-          type="button"
-          id="markets-quote-currency"
-          aria-label="Quote currency selector — currently USDT only"
-          title="Only USDT is currently supported"
-          className="flex items-center gap-1.5 px-3 py-2 bg-[#0a0b0e] border border-[#1e2530] rounded-md text-xs font-semibold text-[#f5f7fa] hover:border-slate-600 transition-colors cursor-default"
+      {/* Quote Currency + Top Up */}
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        <span className="hidden sm:inline text-xs text-slate-500 font-medium">Quote Currency</span>
+        <div className="relative group">
+          <span
+            id="markets-quote-currency"
+            tabIndex={0}
+            aria-label="Quote currency — USDT"
+            className="inline-flex items-center px-2.5 sm:px-3 py-2 bg-[#10b981]/10 border border-[#10b981]/30 rounded-md text-xs font-semibold text-[#10b981] cursor-default focus:outline-none focus-visible:ring-1 focus-visible:ring-[#10b981]"
+          >
+            {quoteCurrency}
+          </span>
+          <div
+            role="tooltip"
+            className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 absolute right-0 top-full mt-1.5 px-2.5 py-1.5 rounded bg-[#0a0b0e] border border-[#2a3342] text-[10px] text-slate-200 whitespace-nowrap shadow-lg z-40"
+          >
+            Quote currency used for trading on TradeDrift
+          </div>
+        </div>
+        <Link
+          to="/wallet"
+          aria-label="Top up USDT in Wallet"
+          className="inline-flex items-center gap-1 px-2.5 py-2 bg-[#0a0b0e] border border-[#1e2530] hover:border-[#10b981]/40 rounded-md text-xs font-medium text-slate-300 hover:text-[#10b981] transition-colors whitespace-nowrap"
         >
-          {quoteCurrency}
-          <ChevronDown size={11} className="text-slate-500" />
-        </button>
+          <Plus size={12} />
+          <span>Top Up</span>
+        </Link>
       </div>
       </div>
     </div>
